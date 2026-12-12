@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150mm" height="62.264mm" viewBox="0 382 530 220" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Arduino Uno R3 và HC-05</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #000; }
+    path, g rect { stroke: #000; stroke-linecap: round; }
+    path { fill: none; stroke-width: 3.4; }
+  </style>
+  <rect x="0" y="382" width="530" height="220" fill="#fff"/>
+  <g font-size="23">
+    <g aria-label="HC-05 và Arduino Uno R3">
+      <text x="136" y="417" text-anchor="middle" font-size="29" font-weight="700">Bluetooth HC-05</text>
+      <text x="393" y="417" text-anchor="middle" font-size="29" font-weight="700">Arduino Uno R3</text>
+      <text x="142" y="461" text-anchor="end">VCC</text>
+      <path d="M153 453 H355"/>
+      <text x="366" y="461" text-anchor="start">5 V</text>
+      <text x="142" y="499" text-anchor="end">GND</text>
+      <path d="M153 491 H355"/>
+      <text x="366" y="499" text-anchor="start">GND</text>
+      <text x="142" y="537" text-anchor="end">TXD</text>
+      <path d="M153 529 H355"/>
+      <text x="366" y="537" text-anchor="start">D4 (RX)</text>
+      <text x="142" y="575" text-anchor="end">RXD</text>
+      <path d="M153 567 H182"/>
+      <rect x="182" y="554" width="143" height="26" fill="#fff" stroke-width="2"/>
+      <text x="253.5" y="573" text-anchor="middle" font-size="17">Chuyển mức</text>
+      <path d="M325 567 H355"/>
+      <text x="366" y="575" text-anchor="start">D5 (TX)</text>
+    </g>
+  </g>
+</svg>

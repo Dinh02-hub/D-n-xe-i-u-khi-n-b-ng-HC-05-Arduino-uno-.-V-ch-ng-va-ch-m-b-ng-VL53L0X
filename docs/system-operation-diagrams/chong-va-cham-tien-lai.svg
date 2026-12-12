@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="139.556mm" viewBox="0 0 900 785" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Hình 5.3c – Làm sao để xe tiến lại?</title>
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" refX="11" refY="5" orient="auto">
+      <path d="M0 0 L11 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, sans-serif; font-size: 24px; fill: #000; text-anchor: middle; }
+    .title { font-size: 31px; font-weight: bold; }
+    .label { font-size: 21px; }
+    .node rect, .node polygon { fill: #fff; stroke: #000; stroke-width: 2; }
+    .wire { fill: none; stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="900" height="785" fill="#fff"/>
+  <text x="450" y="49" class="title"><tspan x="450" dy="0">Hình 5.3c – Làm sao để xe tiến lại?</tspan></text>
+  <path class="wire" d="M450 135 L450 178.5" marker-end="url(#arrow)"/>
+  <path class="wire" d="M450 271.5 L450 314" marker-end="url(#arrow)"/>
+  <path class="wire" d="M450 396 L450 437" marker-end="url(#arrow)"/>
+  <path class="wire" d="M218 510 L205 510 L205 643" marker-end="url(#arrow)"/>
+  <path class="wire" d="M682 510 L692 510 L692 643" marker-end="url(#arrow)"/>
+  <g class="node">
+    <rect x="235.5" y="83" width="429" height="52" rx="23"/>
+    <text x="450" y="117"><tspan x="450" dy="0">Xe đang chặn lệnh tiến</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="183.5" y="178.5" width="533" height="93"/>
+    <text x="450" y="219"><tspan x="450" dy="0">Gửi lệnh dừng STOP (S) để bỏ chặn.</tspan><tspan x="450" dy="28">Nếu đang phanh điện, đợi phanh kết thúc.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="183.5" y="314" width="533" height="82"/>
+    <text x="450" y="349"><tspan x="450" dy="0">Chọn PWM lớn hơn 0</tspan><tspan x="450" dy="28">và gửi lệnh tiến mới (F).</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="450,437 682,510 450,583 218,510"/>
+    <text x="450" y="504"><tspan x="450" dy="0">Hỗ trợ đang bật</tspan><tspan x="450" dy="28">và vẫn báo có vật cản?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="22" y="643" width="366" height="104"/>
+    <text x="205" y="689"><tspan x="205" dy="0">Xe dừng.</tspan><tspan x="205" dy="28">Lệnh tiến bị chặn lại.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="509.5" y="643" width="365" height="104"/>
+    <text x="692" y="689"><tspan x="692" dy="0">Xe xử lý lệnh tiến.</tspan><tspan x="692" dy="28">Đợi đổi chiều nếu cần.</tspan></text>
+  </g>
+  <text x="176" y="563" class="label"><tspan x="176" dy="0">Có</tspan></text>
+  <text x="735" y="563" class="label"><tspan x="735" dy="0">Không</tspan></text>
+</svg>

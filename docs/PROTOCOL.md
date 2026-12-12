@@ -2,11 +2,12 @@
 
 SPP UUID 00001101-0000-1000-8000-00805F9B34FB. HC-05 UART 38400 baud, RX D4 / TX D5.
 Pin L298N: ENA D3, ENB D6, IN1..IN4 D8..D11. VL53L0X dùng I²C với SDA A4 và SCL A5.
+Module quang trở dùng 5 V, GND chung và AO nối A0. Để trống DO.
 Giữ INVERT_LEFT=false, INVERT_RIGHT=true; tháo jumper ENA/ENB trước khi nối PWM.
 
 ## Android → Arduino
 
-| Lệnh | Ý nghĩa | Phạm vi | Mặc định khi reset UNO |
+| Lệnh | Ý nghĩa | Phạm vi | Mặc định khi chưa có bản lưu hợp lệ |
 |---|---|---|---|
 | F / B / L / R | Tiến/lùi/trái/phải, một byte | Không thay đổi giao thức cũ | Dừng |
 | S | STOP một byte | Ưu tiên cả trong khung cấu hình dở | — |
@@ -16,20 +17,23 @@ Giữ INVERT_LEFT=false, INVERT_RIGHT=true; tháo jumper ENA/ENB trước khi n�
 | I:n + LF | Khoảng chờ giữa các lượt đọc kết quả VL53L0X của UNO | 40..200 ms | 60 |
 | Z:n + LF | Độ rộng vùng giảm tốc; 0 để tắt giảm tốc | 0..190 cm, với D + Z ≤ 200 cm | 60 |
 | E:n + LF | Thời gian phanh điện | 1..60 ms | 30 |
+| H:n + LF | Bật/tắt đo ánh sáng | 0 hoặc 1 | 1 |
 
 R là rẽ phải. T/P/U là các khung cũ bị bỏ qua.
 Đầu ra motor trước INVERT giữ nguyên: F=(+1,+1), B=(-1,-1), L=(+1,-1), R=(-1,+1).
 Bảng motor dự kiến trong Android đã được đồng bộ với các giá trị này; byte gửi không thay đổi.
 
 LF kết thúc lệnh; chấp nhận CRLF. Chỉ khung đủ, đúng ký tự số và đúng phạm vi mới áp dụng.
-Bộ đệm 5 ký tự, không cần NUL, không dùng String. A chỉ nhận đúng A:0 hoặc A:1.
+Bộ đệm 5 ký tự, không cần NUL, không dùng String. A và H chỉ nhận đúng một chữ số 0 hoặc 1.
 Khung quá dài, âm, chứa chữ hoặc ngoài phạm vi bị bỏ. F/B/L/R bên trong khung lỗi không biến thành lệnh lái.
 Khung dở quá 100 ms bị bỏ. S dừng ngay và đánh dấu khung hiện tại không hợp lệ tới LF hoặc timeout.
 Mỗi vòng lặp đọc Bluetooth trước và sau lượt I²C, tối đa 32 byte mỗi lượt. STOP được xử lý ngay khi đọc được, trước khi áp dụng hướng hoặc chuyển pha.
 
 A:0 tắt giảm tốc và bảo vệ theo ngưỡng, đồng thời tiếp tục báo số đo. D/Z được kiểm tra cùng giá trị hiện tại của trường còn lại. Khi cần tăng một giá trị vượt tổng 200 cm, hãy giảm và xác nhận giá trị còn lại trước.
 V:0 luôn dừng và hủy mọi hướng/hành động đang chờ; tăng V lại không tự chạy.
-D/I/Z/E chỉ lưu trong RAM UNO.
+A/V/D/I/Z/E/H được áp dụng trong RAM khi nhận lệnh hợp lệ. Sau 1 giây kể từ lần thay đổi cuối, UNO ghi cấu hình khi xe đứng yên, mỗi lượt xử lý tối đa một byte qua `EEPROM.update()`.
+Hai bản ghi luân phiên dùng phiên bản, số thứ tự, CRC-8 và byte đánh dấu ghi hoàn tất. UNO có thể dùng bản cũ nếu lần ghi mới bị mất nguồn. Nếu cả hai bản trống hoặc hỏng, UNO dùng mặc định. Xe khởi động ở trạng thái dừng và chờ lệnh hướng mới.
+H chỉ tác động đến lấy mẫu. UNO đọc AO khoảng mỗi 100 ms khi H=1 và lấy mẫu mới khi bật lại. Khi đo liên tục, mỗi mẫu mới đóng góp 1/4 vào giá trị đã làm mượt. Mức sáng 0–100% là mức tương đối theo hai mốc trong `Config.h`, tối ADC 1023 và sáng ADC 480. Mốc sáng được chọn để mức flash từng hiển thị 51% (suy ra ADC khoảng 506) lên khoảng 95%.
 
 Chỉ F/B/L/R/S gia hạn watchdog 500 ms. Mất Bluetooth không có chân báo riêng: UNO dừng khi hết heartbeat.
 STOP và V:0 thắng mọi lệnh hướng trong cùng loop; cấu hình không gia hạn watchdog.
@@ -80,6 +84,7 @@ Các dòng cảm biến, CFG và SAFE giữ định dạng cũ. Hai trường cu
 DIST:50.0
 OBSTACLE:0
 STATE:READY
+LIGHT:1,75,D
 CFG:1,60
 SAFE:40,60,60,30
 ~~~
@@ -89,6 +94,7 @@ SAFE:40,60,60,30
 | DIST:n.n | cm với một chữ số thập phân, ví dụ 167 mm → 16.7; -1 khi không có mẫu hợp lệ |
 | OBSTACLE:0/1 | Trạng thái ngưỡng và vùng trễ, bằng 0 khi mẫu lỗi |
 | STATE:READY/BLOCKED/SENSOR_FAULT | Sẵn sàng, có vật cản hoặc lỗi số đo |
+| LIGHT:h,p,s | h=0/1 tắt/bật đo, p=0..100 hoặc -1 khi tắt/chưa có mẫu. s=D dùng mặc định, P chờ lưu/đang ghi, S đã lưu toàn bộ cấu hình hiện tại. |
 | CFG:a,v | Bật/tắt Chống va chạm và công suất lái đặt trên màn hình Điều khiển |
 | SAFE:d,i,z,e | Khoảng cách phanh (cm), chu kỳ đọc (ms), vùng giảm tốc (cm), thời gian phanh điện (ms) đã xác nhận. Cặp z,e bằng 0,0 đánh dấu firmware trước khi hỗ trợ Z/E. |
 
@@ -97,8 +103,9 @@ Phát tối đa một byte mỗi 1000 µs; chờ RX yên ít nhất 1500 µs, kh
 hoặc đang phanh. Khi có chuyển động/hướng chờ, chỉ phát trong 100 ms sau lệnh lái cuối,
 để nhường RX trước heartbeat Android 175 ms. Lúc đứng yên không áp dụng cửa sổ heartbeat.
 Đây là giảm xung đột SoftwareSerial, không phải bảo đảm thu/phát đồng thời hay không mất byte.
-Bộ đệm 96 byte có kiểm tra kết quả snprintf; không gửi vượt vùng nhớ.
+Bộ đệm 96 byte có kiểm tra kết quả snprintf. Tổng tối đa theo chiều rộng từng trường là 84 byte, kể cả LF và chưa tính NUL.
 Cấu hình được xác nhận kể cả khi gửi lại cùng giá trị.
+CFG, SAFE và LIGHT xác nhận giá trị đang áp dụng. Trạng thái S trong LIGHT chỉ phát sau khi EEPROM ghi xong byte đánh dấu hợp lệ.
 
 Android chỉ nhận dòng hoàn chỉnh kết thúc LF, kiểm tra đầy đủ kiểu/range của cả bốn trường SAFE.
 CFG và SAFE độc lập với DIST/OBSTACLE/STATE; không suy đoán giá trị từ giao diện.
@@ -106,9 +113,10 @@ Android mới vẫn cho chỉnh D/I với firmware trả SAFE có cặp 0,0. Hai
 
 ## Đồng bộ và giao diện Android
 
-- Phiên mới gửi S, T:0, A:1 và V:60. T:0 dùng để tắt tự lùi nếu kết nối firmware cũ. D/I/Z/E lấy từ SAFE của UNO.
+- Phiên mới chỉ gửi S và nhận toàn bộ cấu hình từ CFG, SAFE và LIGHT của UNO.
 - Một writer chung cho tất cả hướng/cấu hình; không trộn byte giữa các frame. STOP chờ không bị hướng mới ghi đè, được ưu tiên trước cấu hình; STOP đến giữa frame theo ngay sau frame ngắn đó.
-- D/I/Z/E được gộp theo từng trường; V giữ giá trị mới nhất. Không có hàng đợi kéo slider kéo dài.
+- D/I/Z/E được gộp theo từng trường; V và H giữ giá trị mới nhất. Không có hàng đợi kéo slider kéo dài.
+- Cài đặt có công tắc **Đo ánh sáng**. Điều khiển hiển thị Tối ở 0–24%, Bình thường ở 25–59%, Tốt ở 60–80% và Sáng mạnh ở 81–100%. Khi chưa có mẫu mới hoặc đã tắt, phần trăm hiển thị —. Nhật ký ghi TX cho H, RX cho trạng thái đo và kết quả EEPROM. Thay đổi số đo đơn thuần được ghi tối đa một lần mỗi 2 giây.
 - Màn hình Cài đặt dùng kết nối do ControlActivity đang sở hữu, qua tham chiếu yếu tới phiên đang hoạt động; không mở socket thứ hai hoặc giữ Activity bằng singleton.
 - D/I/Z/E chỉ gửi khi thả. Bàn phím và trợ năng gửi sau 250 ms. Sau 2 giây thiếu phản hồi khớp, ứng dụng báo chưa xác nhận. Hai thanh D/Z giới hạn theo giá trị đã xác nhận của nhau.
 - Khi thiếu SAFE hoặc quá 1 giây: hiển thị —, khóa bốn slider. Mất kết nối: xóa dữ liệu đang dùng, không báo thành công.

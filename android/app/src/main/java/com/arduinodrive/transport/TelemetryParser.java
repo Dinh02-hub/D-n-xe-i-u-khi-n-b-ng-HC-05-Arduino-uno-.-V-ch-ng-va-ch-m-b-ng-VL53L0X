@@ -9,6 +9,27 @@ public final class TelemetryParser {
     public static final int MIN_BRAKE_MS = 1;
     public static final int MAX_BRAKE_MS = 60;
     public enum State { READY, BLOCKED, SENSOR_FAULT }
+    public enum SaveStatus { D, P, S }
+    public enum LightLevel { DARK, NORMAL, GOOD, STRONG }
+    public static final class LightReading {
+        public final boolean enabled;
+        public final int percent;
+        public final SaveStatus saveStatus;
+
+        LightReading(boolean enabled, int percent, SaveStatus saveStatus) {
+            this.enabled = enabled;
+            this.percent = percent;
+            this.saveStatus = saveStatus;
+        }
+
+        public LightLevel level() {
+            if (percent < 0) return null;
+            if (percent < 25) return LightLevel.DARK;
+            if (percent < 60) return LightLevel.NORMAL;
+            if (percent <= 80) return LightLevel.GOOD;
+            return LightLevel.STRONG;
+        }
+    }
     public static final class SafetySettings {
         public final int distanceCm, intervalMs, slowdownZoneCm, brakeMs;
         public SafetySettings(int distanceCm, int intervalMs, int slowdownZoneCm, int brakeMs) {
@@ -49,6 +70,7 @@ public final class TelemetryParser {
         void onTelemetry(Snapshot snapshot);
         default void onSettings(boolean avoidanceEnabled, int speedPercent) { }
         default void onSafetySettings(SafetySettings settings) { }
+        default void onLight(LightReading reading) { }
     }
     private final Listener listener;
     private final StringBuilder line = new StringBuilder();
@@ -76,7 +98,16 @@ public final class TelemetryParser {
 
     private void parseLine(String text) {
         try {
-            if (text.startsWith("SAFE:")) {
+            if (text.startsWith("LIGHT:")) {
+                String[] fields = text.substring(6).split(",", -1);
+                if (fields.length != 3 || !(fields[0].equals("0") || fields[0].equals("1"))
+                        || !fields[1].matches("-1|0|[1-9][0-9]{0,2}")) return;
+                boolean enabled = fields[0].equals("1");
+                int percent = Integer.parseInt(fields[1]);
+                SaveStatus status = SaveStatus.valueOf(fields[2]);
+                if (percent <= 100 && (enabled || percent == -1))
+                    listener.onLight(new LightReading(enabled, percent, status));
+            } else if (text.startsWith("SAFE:")) {
                 String[] fields = text.substring(5).split(",", -1);
                 if (fields.length != 4) return;
                 int[] values = new int[4];

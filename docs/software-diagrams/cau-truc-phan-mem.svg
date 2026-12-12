@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="175mm" height="233.026mm" viewBox="0 0 950 1265" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Cấu trúc phần mềm Arduino Drive</title>
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="10" refX="10" refY="5" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    text { fill: #000; font-family: Arial, sans-serif; text-anchor: middle; }
+    .title { font-size: 34px; font-weight: 700; }
+    .group-name { font-size: 26px; font-weight: 700; }
+    .group-border { fill: none; stroke: #000; stroke-width: 2; }
+    .box { fill: #fff; stroke: #000; stroke-width: 2; }
+    .name { font-size: 23px; font-weight: 700; }
+    .body { font-size: 20px; }
+    .label { font-size: 18px; }
+    .flow { fill: none; stroke: #000; stroke-width: 2; stroke-linejoin: round; marker-end: url(#arrow); }
+    .two-way { marker-start: url(#arrow); }
+  </style>
+  <rect width="950" height="1265" fill="#fff"/>
+  <text class="title" x="475" y="51">Cấu trúc phần mềm Arduino Drive</text>
+
+  <g aria-label="Các nhóm phần mềm">
+    <path class="group-border" d="M427 566 H22 V82 H928 V566 H523"/>
+    <text class="group-name" x="475" y="123">Ứng dụng Android</text>
+    <path class="group-border" d="M427 715 H22 V1243 H928 V715 H523"/>
+    <text class="group-name" x="723" y="757">Firmware Arduino Uno R3</text>
+  </g>
+
+  <g aria-label="Quan hệ giữa các thành phần">
+    <path class="flow" d="M294 196 H350"/>
+    <path class="flow" d="M475 244 V291"/>
+    <path class="flow" d="M475 380 V442"/>
+    <path class="flow two-way" d="M350 218 H323 V470 H350"/>
+    <path class="flow two-way" d="M906 218 H919 V511 H600"/>
+    <path class="flow two-way" d="M600 474 H781 V398"/>
+
+    <path class="flow" d="M450 535 V608"/>
+    <path class="flow" d="M500 608 V535"/>
+    <path class="flow" d="M450 671 V783"/>
+    <path class="flow" d="M500 783 V671"/>
+
+    <path class="flow" d="M294 827 H350"/>
+    <path class="flow" d="M169 897 V945"/>
+    <path class="flow" d="M261 945 V918 H399 V897"/>
+    <path class="flow" d="M484 897 V945"/>
+    <path class="flow" d="M600 827 H781 V1092"/>
+    <path class="flow" d="M600 989 H625 V1132 H656"/>
+    <path class="flow" d="M169 1050 V1162 H656"/>
+  </g>
+
+  <g aria-label="Giao diện và xử lý trên Android">
+    <rect class="box" x="44" y="149" width="250" height="95"/>
+    <text class="name" x="169" y="187">ConnectionActivity</text>
+    <text class="body" x="169" y="216">Chọn thiết bị Bluetooth</text>
+
+    <rect class="box" x="350" y="149" width="250" height="95"/>
+    <text class="name" x="475" y="180">ControlActivity</text>
+    <text class="body" x="475" y="207">Lái xe, PWM, bật hỗ trợ</text>
+    <text class="body" x="475" y="232">Hiển thị phản hồi từ Uno</text>
+
+    <rect class="box" x="656" y="149" width="250" height="95"/>
+    <text class="name" x="781" y="180">SettingsActivity</text>
+    <text class="body" x="781" y="207">Chỉnh thông số an toàn</text>
+    <text class="body" x="781" y="232">Đọc giá trị đã xác nhận</text>
+
+    <rect class="box" x="350" y="291" width="250" height="89"/>
+    <text class="name" x="475" y="325">DriveController</text>
+    <text class="body" x="475" y="355">Chọn và gửi lệnh lái</text>
+
+    <rect class="box" x="656" y="291" width="250" height="107"/>
+    <text class="name" x="781" y="325">TelemetryParser</text>
+    <text class="body" x="781" y="354">Giải mã khoảng cách,</text>
+    <text class="body" x="781" y="379">trạng thái và cài đặt</text>
+
+    <rect class="box" x="350" y="442" width="250" height="93"/>
+    <text class="name" x="475" y="474">BluetoothTransport</text>
+    <text class="body" x="475" y="500">Quản lý kết nối RFCOMM</text>
+    <text class="body" x="475" y="525">Gửi lệnh, nhận phản hồi</text>
+  </g>
+
+  <g aria-label="Kênh giao tiếp">
+    <rect class="box" x="414" y="608" width="122" height="63"/>
+    <text class="name" x="475" y="649">HC-05</text>
+    <text class="label" x="321" y="588">Bluetooth Classic (SPP)</text>
+    <text class="label" x="325" y="699">UART · 38 400 baud</text>
+    <text class="label" x="737" y="592">Lệnh và cấu hình</text>
+    <text class="label" x="737" y="616">F/B/L/R/S · A/V/D/I/Z/E</text>
+    <text class="label" x="737" y="653">Dữ liệu phản hồi</text>
+    <text class="label" x="737" y="677">DIST · OBSTACLE · STATE · CFG · SAFE</text>
+  </g>
+
+  <g aria-label="Các module firmware">
+    <rect class="box" x="44" y="783" width="250" height="114"/>
+    <text class="name" x="169" y="814">xe_dieu_khien.ino</text>
+    <text class="body" x="169" y="844">Khởi tạo và điều phối</text>
+    <text class="body" x="169" y="871">Bluetooth, Sensor, Motor</text>
+
+    <rect class="box" x="350" y="783" width="250" height="114"/>
+    <text class="name" x="475" y="811">Bluetooth.cpp</text>
+    <text class="body" x="475" y="838">Đọc lệnh và cấu hình</text>
+    <text class="body" x="475" y="863">Đóng gói và gửi phản hồi</text>
+    <text class="label" x="475" y="888">SoftwareSerial</text>
+
+    <rect class="box" x="44" y="945" width="250" height="105"/>
+    <text class="name" x="169" y="978">Sensor.cpp</text>
+    <text class="body" x="169" y="1007">Đọc VL53L0X qua I²C</text>
+    <text class="body" x="169" y="1033">Phát hiện vật cản</text>
+
+    <rect class="box" x="350" y="945" width="250" height="88"/>
+    <text class="name" x="475" y="981">Settings (Config.h)</text>
+    <text class="body" x="475" y="1009">Lưu thông số đang dùng</text>
+
+    <rect class="box" x="656" y="1092" width="250" height="130"/>
+    <text class="name" x="781" y="1125">Motor.cpp</text>
+    <text class="body" x="781" y="1152">Quản lý trạng thái lái</text>
+    <text class="body" x="781" y="1179">Giảm tốc và phanh điện</text>
+    <text class="body" x="781" y="1207">PWM, chiều quay (L298N)</text>
+  </g>
+
+  <g class="label" aria-label="Nhãn các đường nối">
+    <text x="524" y="418">Lệnh lái</text>
+    <text x="686" y="459">Dữ liệu và kết quả</text>
+    <text x="734" y="536">Cài đặt và giá trị xác nhận</text>
+    <text x="692" y="815">Lệnh lái</text>
+    <text x="543" y="924">Cập nhật</text>
+    <text x="561" y="1119">Đọc cài đặt</text>
+    <text x="373" y="1150">Khoảng cách và vật cản</text>
+  </g>
+</svg>

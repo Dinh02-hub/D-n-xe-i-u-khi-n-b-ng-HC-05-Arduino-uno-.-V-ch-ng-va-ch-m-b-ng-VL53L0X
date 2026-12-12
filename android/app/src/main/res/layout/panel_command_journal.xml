@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/journalPanel"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="8dp"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:gravity="center_vertical">
+
+        <ImageButton
+            android:id="@+id/closeLogButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="?attr/driveInk" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:text="@string/journal_title"
+            android:textColor="?attr/driveInk"
+            android:textSize="21sp" />
+
+        <Button
+            android:id="@+id/clearJournalButton"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/journal_clear"
+            android:textAllCaps="false"
+            android:textColor="?attr/driveInk"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <include android:id="@+id/journalHeader" layout="@layout/row_command_journal" />
+
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?attr/driveLine" />
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ListView
+            android:id="@+id/commandLog"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="?attr/driveLine"
+            android:dividerHeight="1dp"
+            android:transcriptMode="normal" />
+
+        <TextView
+            android:id="@+id/journalEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:text="@string/journal_empty"
+            android:textColor="?attr/driveMuted"
+            android:textSize="16sp" />
+    </FrameLayout>
+</LinearLayout>

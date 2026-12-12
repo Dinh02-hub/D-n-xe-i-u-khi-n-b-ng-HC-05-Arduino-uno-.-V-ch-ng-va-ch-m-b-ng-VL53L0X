@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="126.742mm" viewBox="0 0 890 705" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Hình 5.3a – Khi nào báo có vật cản?</title>
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" refX="11" refY="5" orient="auto">
+      <path d="M0 0 L11 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, sans-serif; font-size: 24px; fill: #000; text-anchor: middle; }
+    .title { font-size: 31px; font-weight: bold; }
+    .label { font-size: 21px; }
+    .node rect, .node polygon { fill: #fff; stroke: #000; stroke-width: 2; }
+    .wire { fill: none; stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="890" height="705" fill="#fff"/>
+  <text x="445" y="49" class="title"><tspan x="445" dy="0">Hình 5.3a – Khi nào báo có vật cản?</tspan></text>
+  <path class="wire" d="M445 180 L445 222" marker-end="url(#arrow)"/>
+  <path class="wire" d="M249 285 L214 285 L214 398" marker-end="url(#arrow)"/>
+  <path class="wire" d="M641 285 L665 285 L665 414" marker-end="url(#arrow)"/>
+  <path class="wire" d="M214 524 L214 550 L445 550"/>
+  <path class="wire" d="M665 508 L665 550 L445 550 L445 567.5" marker-end="url(#arrow)"/>
+  <g class="node">
+    <rect x="112.5" y="88" width="665" height="92"/>
+    <text x="445" y="114"><tspan x="445" dy="0">Uno đọc khoảng cách khi xe không phanh.</tspan><tspan x="445" dy="28">Mặc định đọc mỗi 60 ms.</tspan><tspan x="445" dy="28">Nếu chưa có số đo, kiểm tra lại mỗi 2 ms.</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="445,222 641,285 445,348 249,285"/>
+    <text x="445" y="279"><tspan x="445" dy="0">Số đo có</tspan><tspan x="445" dy="28">dùng được không?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="23" y="398" width="382" height="126"/>
+    <text x="214" y="427"><tspan x="214" dy="0">Ngưỡng phanh mặc định: 40 cm</tspan><tspan x="214" dy="28">40 cm trở xuống: báo có vật cản.</tspan><tspan x="214" dy="28">Từ 45 cm: báo hết vật cản.</tspan><tspan x="214" dy="28">Ở giữa: giữ kết quả trước.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="477" y="414" width="376" height="94"/>
+    <text x="665" y="455"><tspan x="665" dy="0">Báo lỗi cảm biến.</tspan><tspan x="665" dy="28">Tạm ngừng báo có vật cản.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="71" y="567.5" width="748" height="103"/>
+    <text x="445" y="599"><tspan x="445" dy="0">Cảm biến lỗi lúc bật hoặc quá lâu chưa có số đo:</tspan><tspan x="445" dy="28">chỉ thử bật lại khi xe nghỉ và lượt đọc đầu không có lệnh.</tspan><tspan x="445" dy="28">Các lần thử cách nhau ít nhất 1 giây.</tspan></text>
+  </g>
+  <text x="184" y="330" class="label"><tspan x="184" dy="0">Có</tspan></text>
+  <text x="708" y="330" class="label"><tspan x="708" dy="0">Không</tspan></text>
+</svg>

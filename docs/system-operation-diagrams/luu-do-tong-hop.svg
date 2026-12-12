@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="180mm" height="149.724mm" viewBox="0 0 1956 1627" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">L?u ?? ho?t ??ng v? ch?ng va ch?m Arduino Drive</title>
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" refX="11" refY="5" orient="auto">
+      <path d="M0 0 L11 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, sans-serif; font-size: 24px; fill: #000; text-anchor: middle; }
+    .title { font-size: 31px; font-weight: bold; }
+    .label { font-size: 21px; }
+    .node rect, .node polygon { fill: #fff; stroke: #000; stroke-width: 2; }
+    .wire { fill: none; stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="1956" height="1627" fill="#fff"/>
+  <g transform="translate(118 12)" role="group" aria-label="Hình 5.2a – Một vòng xử lý trên Uno">
+    <rect width="740" height="705" fill="#fff"/>
+  <text x="370" y="49" class="title"><tspan x="370" dy="0">Hình 5.2a – Một vòng xử lý trên Uno</tspan></text>
+  <path class="wire" d="M370 135 L370 179" marker-end="url(#arrow)"/>
+  <path class="wire" d="M370 261 L370 310" marker-end="url(#arrow)"/>
+  <path class="wire" d="M370 400 L370 449.5" marker-end="url(#arrow)"/>
+  <path class="wire" d="M370 540.5 L370 592" marker-end="url(#arrow)"/>
+  <g class="node">
+    <rect x="257.5" y="85" width="225" height="50" rx="23"/>
+    <text x="370" y="118"><tspan x="370" dy="0">Bật Uno</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="94" y="179" width="552" height="82"/>
+    <text x="370" y="214"><tspan x="370" dy="0">Khởi tạo theo thứ tự</tspan><tspan x="370" dy="28">Động cơ → Bluetooth → cảm biến</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="94" y="310" width="552" height="90"/>
+    <text x="370" y="349"><tspan x="370" dy="0">Đọc Bluetooth lần 1</tspan><tspan x="370" dy="28">Xử lý lệnh dừng và cài đặt ngay.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="94" y="449.5" width="552" height="91"/>
+    <text x="370" y="489"><tspan x="370" dy="0">Nếu xe không phanh: đọc cảm biến theo lịch.</tspan><tspan x="370" dy="28">Nếu số đo thay đổi: kiểm tra vật cản.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="94" y="592" width="552" height="92"/>
+    <text x="370" y="632"><tspan x="370" dy="0">Đọc Bluetooth lần 2</tspan><tspan x="370" dy="28">Xử lý lệnh dừng và cài đặt ngay.</tspan></text>
+  </g>
+  </g>
+  <g transform="translate(984 12)" role="group" aria-label="Hình 5.2b – Có lệnh lái mới không?">
+    <rect width="960" height="795" fill="#fff"/>
+  <text x="480" y="49" class="title"><tspan x="480" dy="0">Hình 5.2b – Có lệnh lái mới không?</tspan></text>
+  <path class="wire" d="M304 131 L304 162" marker-end="url(#arrow)"/>
+  <path class="wire" d="M544 235 L603 235" marker-end="url(#arrow)"/>
+  <path class="wire" d="M764 295 L764 350 L304 350"/>
+  <path class="wire" d="M304 308 L304 392" marker-end="url(#arrow)"/>
+  <path class="wire" d="M304 512 L304 545" marker-end="url(#arrow)"/>
+  <path class="wire" d="M304 619 L304 682.5" marker-end="url(#arrow)"/>
+  <g class="node">
+    <rect x="144" y="81" width="320" height="50" rx="23"/>
+    <text x="304" y="114"><tspan x="304" dy="0">Sau hai lần đọc Bluetooth</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="304,162 544,235 304,308 64,235"/>
+    <text x="304" y="229"><tspan x="304" dy="0">Có lệnh tiến, lùi hoặc rẽ</tspan><tspan x="304" dy="28">và không có yêu cầu dừng?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="603" y="175" width="322" height="120"/>
+    <text x="764" y="215"><tspan x="764" dy="0">Xử lý lệnh lái.</tspan><tspan x="764" dy="28">Có lệnh ở lần 2 thì</tspan><tspan x="764" dy="28">ưu tiên lệnh đó.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="44" y="392" width="520" height="120"/>
+    <text x="304" y="432"><tspan x="304" dy="0">Thiếu lệnh lái trong 500 ms: dừng.</tspan><tspan x="304" dy="28">Nếu đang phanh, chờ phanh kết thúc.</tspan><tspan x="304" dy="28">Nếu đang chờ đổi chiều, đợi đủ thời gian.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="44" y="545" width="520" height="74"/>
+    <text x="304" y="576"><tspan x="304" dy="0">Gửi khoảng cách, trạng thái và cài đặt</tspan><tspan x="304" dy="28">qua Bluetooth khi có thể.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="76" y="682.5" width="456" height="55" rx="23"/>
+    <text x="304" y="718"><tspan x="304" dy="0">Quay về đọc Bluetooth lần 1</tspan></text>
+  </g>
+  <text x="573" y="223" class="label"><tspan x="573" dy="0">Có</tspan></text>
+  <text x="259" y="339" class="label"><tspan x="259" dy="0">Không</tspan></text>
+  </g>
+  <g transform="translate(12 830)" role="group" aria-label="Hình 5.3b – Giữ mức, giảm tốc hay phanh?">
+    <rect width="950" height="759" fill="#fff"/>
+  <text x="475" y="49" class="title"><tspan x="475" dy="0">Hình 5.3b – Giữ mức, giảm tốc hay phanh?</tspan></text>
+  <g transform="translate(0 -107)">
+  <path class="wire" d="M107 260 L56 260 L56 718 L332 718"/>
+  <path class="wire" d="M332 320 L332 365.5" marker-end="url(#arrow)"/>
+  <path class="wire" d="M557 426 L586 426" marker-end="url(#arrow)"/>
+  <path class="wire" d="M332 486.5 L332 533" marker-end="url(#arrow)"/>
+  <path class="wire" d="M557 598 L586 598" marker-end="url(#arrow)"/>
+  <path class="wire" d="M332 663 L332 728" marker-end="url(#arrow)"/>
+  <g class="node">
+    <polygon points="332,200 557,260 332,320 107,260"/>
+    <text x="332" y="254"><tspan x="332" dy="0">Đang tiến và đã bật</tspan><tspan x="332" dy="28">chống va chạm?</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="332,365.5 557,426 332,486.5 107,426"/>
+    <text x="332" y="420"><tspan x="332" dy="0">Đang báo</tspan><tspan x="332" dy="28">có vật cản?</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="332,533 557,598 332,663 107,598"/>
+    <text x="332" y="592"><tspan x="332" dy="0">Khoảng cách nằm</tspan><tspan x="332" dy="28">trong vùng giảm tốc?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="586" y="356" width="332" height="140"/>
+    <text x="752" y="392"><tspan x="752" dy="0">Phanh điện cả hai bánh.</tspan><tspan x="752" dy="28">Chặn lệnh tiến.</tspan><tspan x="752" dy="28">Mặc định phanh 30 ms.</tspan><tspan x="752" dy="28">Hết phanh thì ngắt động cơ.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="586" y="543.5" width="332" height="109"/>
+    <text x="752" y="578"><tspan x="752" dy="0">Càng gần ngưỡng phanh,</tspan><tspan x="752" dy="28">PWM càng giảm đều</tspan><tspan x="752" dy="28">về gần 30% mức đã chọn.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="120.5" y="728" width="423" height="94"/>
+    <text x="332" y="769"><tspan x="332" dy="0">Giữ mức PWM người lái chọn.</tspan><tspan x="332" dy="28">Bánh đang dừng nhận PWM 0.</tspan></text>
+  </g>
+  <text x="67" y="246" class="label"><tspan x="67" dy="0">Không</tspan></text>
+  <text x="357" y="346" class="label"><tspan x="357" dy="0">Có</tspan></text>
+  <text x="571" y="412" class="label"><tspan x="571" dy="0">Có</tspan></text>
+  <text x="373" y="513" class="label"><tspan x="373" dy="0">Không</tspan></text>
+  <text x="571" y="584" class="label"><tspan x="571" dy="0">Có</tspan></text>
+  <text x="373" y="692" class="label"><tspan x="373" dy="0">Không</tspan></text>
+  </g>
+  </g>
+  <g transform="translate(1014 830)" role="group" aria-label="Hình 5.3c – Làm sao để xe tiến lại?">
+    <rect width="900" height="785" fill="#fff"/>
+  <text x="450" y="49" class="title"><tspan x="450" dy="0">Hình 5.3c – Làm sao để xe tiến lại?</tspan></text>
+  <path class="wire" d="M450 135 L450 178.5" marker-end="url(#arrow)"/>
+  <path class="wire" d="M450 271.5 L450 314" marker-end="url(#arrow)"/>
+  <path class="wire" d="M450 396 L450 437" marker-end="url(#arrow)"/>
+  <path class="wire" d="M218 510 L205 510 L205 643" marker-end="url(#arrow)"/>
+  <path class="wire" d="M682 510 L692 510 L692 643" marker-end="url(#arrow)"/>
+  <g class="node">
+    <rect x="235.5" y="83" width="429" height="52" rx="23"/>
+    <text x="450" y="117"><tspan x="450" dy="0">Xe đang chặn lệnh tiến</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="183.5" y="178.5" width="533" height="93"/>
+    <text x="450" y="219"><tspan x="450" dy="0">Gửi lệnh dừng STOP (S) để bỏ chặn.</tspan><tspan x="450" dy="28">Nếu đang phanh điện, đợi phanh kết thúc.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="183.5" y="314" width="533" height="82"/>
+    <text x="450" y="349"><tspan x="450" dy="0">Chọn PWM lớn hơn 0</tspan><tspan x="450" dy="28">và gửi lệnh tiến mới (F).</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="450,437 682,510 450,583 218,510"/>
+    <text x="450" y="504"><tspan x="450" dy="0">Hỗ trợ đang bật</tspan><tspan x="450" dy="28">và vẫn báo có vật cản?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="22" y="643" width="366" height="104"/>
+    <text x="205" y="689"><tspan x="205" dy="0">Xe dừng.</tspan><tspan x="205" dy="28">Lệnh tiến bị chặn lại.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="509.5" y="643" width="365" height="104"/>
+    <text x="692" y="689"><tspan x="692" dy="0">Xe xử lý lệnh tiến.</tspan><tspan x="692" dy="28">Đợi đổi chiều nếu cần.</tspan></text>
+  </g>
+  <text x="176" y="563" class="label"><tspan x="176" dy="0">Có</tspan></text>
+  <text x="735" y="563" class="label"><tspan x="735" dy="0">Không</tspan></text>
+  </g>
+</svg>

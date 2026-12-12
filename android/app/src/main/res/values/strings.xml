@@ -41,9 +41,25 @@
     <string name="settings_sending">Đang gửi…</string>
     <string name="speed_preview_status">Xem trước · Arduino %1$d%%</string>
     <string name="settings_confirmed">Arduino đã xác nhận</string>
+    <string name="settings_save_pending">Chờ lưu trên Arduino</string>
+    <string name="settings_saved">Đã lưu trên Arduino</string>
+    <string name="settings_using_defaults">Arduino dùng cấu hình mặc định</string>
+    <string name="light_label">Ánh sáng</string>
+    <string name="light_measurement">Đo ánh sáng</string>
+    <string name="light_percent">%1$d%%</string>
+    <string name="light_off">Đã tắt</string>
+    <string name="light_disconnected">Chưa kết nối</string>
+    <string name="light_no_data">Chưa có dữ liệu</string>
+    <string name="light_dark">Tối</string>
+    <string name="light_normal">Bình thường</string>
+    <string name="light_good">Tốt</string>
+    <string name="light_strong">Sáng mạnh</string>
+    <string name="journal_light_enable">Yêu cầu bật đo ánh sáng (%1$s)</string>
+    <string name="journal_light_disable">Yêu cầu tắt đo ánh sáng (%1$s)</string>
+    <string name="journal_light">LIGHT · %1$s · %2$s</string>
+    <string name="journal_settings_storage">EEPROM · %1$s</string>
     <string name="settings_unconfirmed">Chưa xác nhận · thử lại</string>
     <string name="speed_value">%1$d%%</string>
-    <string name="motor_value">Dự kiến L %1$+d / R %2$+d</string>
     <string name="idle">Dừng</string>
     <string name="moving_forward">Tiến</string>
     <string name="moving_reverse">Lùi</string>
@@ -53,9 +69,19 @@
     <string name="motion_value">%1$s · %2$s</string>
     <string name="stopped">Đã dừng</string>
     <string name="log_label">Nhật ký lệnh</string>
-    <string name="log_count">%1$d lệnh · gần nhất ở trên</string>
-    <string name="log_empty">Chưa có lệnh. Nhấn giữ Tiến hoặc Lùi để bắt đầu.</string>
-    <string name="log_error">Không ghi được tệp nhật ký · log trên màn hình vẫn hoạt động</string>
+    <string name="journal_title">NHẬT KÝ LỆNH</string>
+    <string name="journal_clear">Xóa nhật ký</string>
+    <string name="journal_time">Thời gian</string>
+    <string name="journal_type">Loại</string>
+    <string name="journal_message">Nội dung sự kiện</string>
+    <string name="journal_empty">Chưa có sự kiện.</string>
+    <string name="journal_release_controls">Nhả nút lái để mở nhật ký.</string>
+    <string name="journal_motion">%1$s (%2$s)</string>
+    <string name="journal_simulation_motion">Mô phỏng · %1$s (%2$s)</string>
+    <string name="journal_simulation_disabled">Tắt mô phỏng</string>
+    <string name="journal_link_failed">Kết nối Bluetooth thất bại (%1$s)</string>
+    <string name="journal_link_lost">Mất kết nối Bluetooth (%1$s)</string>
+    <string name="journal_preflight_error">Không mở được kết nối Bluetooth</string>
     <string name="appearance">Giao diện</string>
     <string name="safety_settings">Chống va chạm</string>
     <string name="safety_connect">Kết nối HC-05 ở màn hình Điều khiển để chỉnh thông số chống va chạm.</string>
@@ -78,11 +104,12 @@
     <string name="simulation_default">Mô phỏng khi mở Điều khiển</string>
     <string name="simulation_default_hint">Quay về màn hình chính rồi bấm Điều khiển để áp dụng. Khi bật, app mô phỏng lệnh lái mà không kết nối xe.</string>
     <string name="about_app">Thông tin về Arduino Drive   ›</string>
-    <string name="about_text" formatted="false">Arduino Drive\nArduino UNO / HC-05 / L298N / VL53L0X / xe 2WD\n\nGiữ nút để lái; nút nhấn gần nhất có ưu tiên. Nhả nút hoặc nhấn STOP để dừng. Mất lệnh điều khiển 500 ms: dừng xe.\n\nChống va chạm mặc định bật. Khoảng cách phanh chỉnh từ 10 đến 150 cm, mặc định 40 cm. Chu kỳ đọc VL53L0X mặc định 60 ms. Khi xe đang tiến, vùng giảm tốc mặc định 60 cm làm giảm dần công suất khi gần vật cản. Xe phanh điện khi tới khoảng cách phanh, với thời gian mặc định 30 ms. Sau khi gặp vật cản cần nhả rồi nhấn lại Tiến. Xe không có cảm biến phía sau.\n\nCông suất lái 0–100% nằm ở màn hình điều khiển. Số và cung biểu thị mức đã được Arduino xác nhận, không phải vận tốc bánh xe. Thiếu xác nhận sẽ khóa chỉnh cấu hình. Khi VL53L0X lỗi, xe vẫn nhận lệnh lái và tạm dừng bảo vệ dựa trên khoảng cách cho đến khi có số đo hợp lệ. Mô phỏng không điều khiển xe thật.\n\nPhanh điện và quãng dừng cần kiểm tra trên xe với nguồn giới hạn dòng trước khi chạy trên sàn. Khi dùng PWM phải tháo jumper ENA/ENB và nối đúng D3/D6.\n\nNhật ký lưu nội bộ, giữ 10 phiên gần nhất. Không gửi dữ liệu qua Internet.</string>
+    <string name="about_text" formatted="false">Arduino Drive\nArduino UNO / HC-05 / L298N / VL53L0X / xe 2WD\n\nGiữ nút để lái; nút nhấn gần nhất có ưu tiên. Nhả nút hoặc nhấn STOP để dừng. Mất lệnh điều khiển 500 ms: dừng xe.\n\nChống va chạm mặc định bật. Khoảng cách phanh chỉnh từ 10 đến 150 cm, mặc định 40 cm. Chu kỳ đọc VL53L0X mặc định 60 ms. Khi xe đang tiến, vùng giảm tốc mặc định 60 cm làm giảm dần công suất khi gần vật cản. Xe phanh điện khi tới khoảng cách phanh, với thời gian mặc định 30 ms. Sau khi gặp vật cản cần nhả rồi nhấn lại Tiến. Xe không có cảm biến phía sau.\n\nCông suất lái 0–100% nằm ở màn hình điều khiển. Số và cung biểu thị mức đã được Arduino xác nhận, không phải vận tốc bánh xe. Thiếu xác nhận sẽ khóa chỉnh cấu hình. Khi VL53L0X lỗi, xe vẫn nhận lệnh lái và tạm dừng bảo vệ dựa trên khoảng cách cho đến khi có số đo hợp lệ. Mô phỏng không điều khiển xe thật.\n\nPhanh điện và quãng dừng cần kiểm tra trên xe với nguồn giới hạn dòng trước khi chạy trên sàn. Khi dùng PWM phải tháo jumper ENA/ENB và nối đúng D3/D6.\n\nNhật ký giữ tối đa 100 sự kiện gần nhất trong phiên Điều khiển. Không gửi dữ liệu qua Internet.</string>
     <string name="left">← Trái</string>
     <string name="right">→ Phải</string>
     <string name="connecting">Đang kết nối Bluetooth…</string>
     <string name="bluetooth_connected">Đã kết nối Bluetooth · SPP</string>
+    <string name="bluetooth_connected_short">Bluetooth đã kết nối</string>
     <string name="connection_lost">Mất kết nối / lỗi: %1$s. Quay lại để kết nối lại.</string>
     <string name="select_device_first">Chưa kết nối. Quay lại chọn HC-05.</string>
     <string name="bluetooth_permission_denied">Chưa được cấp quyền Thiết bị ở gần. Cho phép quyền trong Cài đặt ứng dụng rồi thử lại.</string>
@@ -91,8 +118,5 @@
     <string name="no_paired_devices">Chưa có thiết bị ghép đôi. Ghép đôi HC-05 trong Cài đặt Bluetooth rồi thử lại.</string>
     <string name="choose_device">Chọn HC-05 đã ghép đôi</string>
     <string name="close">Đóng</string>
-    <string name="timer_initial">00:00</string>
-    <string name="motor_initial">L  +0    /    R  +0</string>
     <string name="speed_initial" formatted="false">60%</string>
-    <string name="log_initial">0 lệnh</string>
 </resources>

@@ -6,8 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 
-Settings settings;
-
 namespace Bluetooth
 {
     namespace
@@ -19,6 +17,17 @@ namespace Bluetooth
         unsigned long configStarted = 0, lastRx = 0, lastTx = 0, lastReport = 0;
         bool invalid = false, dirty = true;
         const char *lastState = nullptr;
+        char lastSaveStatus = '\0';
+
+        template <typename T>
+        void setConfig(T &setting, T value)
+        {
+            if (setting != value)
+            {
+                setting = value;
+                SettingsStorage::changed();
+            }
+        }
 
         bool applyConfig()
         {
@@ -44,14 +53,14 @@ namespace Bluetooth
                 {
                     return false;
                 }
-                settings.avoidanceEnabled = value == 1;
+                setConfig(settings.avoidanceEnabled, value == 1);
                 break;
             case 'V':
                 if (value > 100)
                 {
                     return false;
                 }
-                settings.speedPercent = value;
+                setConfig(settings.speedPercent, byte(value));
                 if (value == 0)
                 {
                     Motor::cancelMotion();
@@ -65,7 +74,7 @@ namespace Bluetooth
                 {
                     return false;
                 }
-                settings.stopDistanceCm = value;
+                setConfig(settings.stopDistanceCm, byte(value));
                 Sensor::updateObstacle();
                 break;
             case 'I':
@@ -73,22 +82,34 @@ namespace Bluetooth
                 {
                     return false;
                 }
-                settings.sensorIntervalMs = value;
+                setConfig(settings.sensorIntervalMs, byte(value));
                 break;
             case 'Z':
                 if (value + settings.stopDistanceCm > MAX_SENSOR_DISTANCE_CM)
                 {
                     return false;
                 }
-                settings.slowdownZoneCm = value;
+                setConfig(settings.slowdownZoneCm, byte(value));
                 break;
             case 'E':
                 if (value < MIN_BRAKE_MS || value > MAX_BRAKE_MS)
                 {
                     return false;
                 }
-                settings.brakeMs = value;
+                setConfig(settings.brakeMs, byte(value));
                 break;
+            case 'H':
+                if (configLength != 3 || value > 1)
+                {
+                    return false;
+                }
+                if (settings.lightEnabled != (value == 1))
+                {
+                    setConfig(settings.lightEnabled, value == 1);
+                    Sensor::resetLight();
+                }
+                dirty = true;
+                return false;
             default:
                 return false;
             }
@@ -144,7 +165,7 @@ namespace Bluetooth
                     }
                 }
             }
-            else if (c && strchr("AVDIZETPU", c))
+            else if (c && strchr("AVDIZEHTPU", c))
             {
                 // Tiêu thụ cả khung T/P/U cũ để tránh nhận nhầm lệnh hướng.
                 invalid = false;
@@ -184,7 +205,8 @@ namespace Bluetooth
             {
                 state = "BLOCKED";
             }
-            if (!dirty && lastState && strcmp(state, lastState) == 0 &&
+            char saveStatus = SettingsStorage::status();
+            if (!dirty && lastState && strcmp(state, lastState) == 0 && saveStatus == lastSaveStatus &&
                 now - lastReport < TELEMETRY_INTERVAL_MS)
             {
                 return;
@@ -200,8 +222,10 @@ namespace Bluetooth
                 snprintf(cm, sizeof(cm), "%d.%d", distance / 10, distance % 10);
             }
             int size = snprintf(telemetry, sizeof(telemetry),
-                "DIST:%s\nOBSTACLE:%d\nSTATE:%s\nCFG:%d,%u\nSAFE:%u,%u,%u,%u\n",
-                cm, obstacle, state, settings.avoidanceEnabled, unsigned(settings.speedPercent),
+                "DIST:%s\nOBSTACLE:%d\nSTATE:%s\nLIGHT:%d,%d,%c\nCFG:%d,%u\nSAFE:%u,%u,%u,%u\n",
+                cm, obstacle, state,
+                settings.lightEnabled, Sensor::lightPercent(), saveStatus,
+                settings.avoidanceEnabled, unsigned(settings.speedPercent),
                 unsigned(settings.stopDistanceCm), unsigned(settings.sensorIntervalMs),
                 unsigned(settings.slowdownZoneCm), unsigned(settings.brakeMs));
             length = size > 0 && size < static_cast<int>(sizeof(telemetry)) ? size : 0;
@@ -209,6 +233,7 @@ namespace Bluetooth
             dirty = false;
             lastReport = now;
             lastState = state;
+            lastSaveStatus = saveStatus;
         }
 
         if (position < length)

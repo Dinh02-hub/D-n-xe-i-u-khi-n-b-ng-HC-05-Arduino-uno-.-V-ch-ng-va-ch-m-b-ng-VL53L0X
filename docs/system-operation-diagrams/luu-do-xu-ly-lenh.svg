@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="132.500mm" viewBox="0 0 960 795" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Hình 5.2b – Có lệnh lái mới không?</title>
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" refX="11" refY="5" orient="auto">
+      <path d="M0 0 L11 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, sans-serif; font-size: 24px; fill: #000; text-anchor: middle; }
+    .title { font-size: 31px; font-weight: bold; }
+    .label { font-size: 21px; }
+    .node rect, .node polygon { fill: #fff; stroke: #000; stroke-width: 2; }
+    .wire { fill: none; stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="960" height="795" fill="#fff"/>
+  <text x="480" y="49" class="title"><tspan x="480" dy="0">Hình 5.2b – Có lệnh lái mới không?</tspan></text>
+  <path class="wire" d="M304 131 L304 162" marker-end="url(#arrow)"/>
+  <path class="wire" d="M544 235 L603 235" marker-end="url(#arrow)"/>
+  <path class="wire" d="M764 295 L764 350 L304 350"/>
+  <path class="wire" d="M304 308 L304 392" marker-end="url(#arrow)"/>
+  <path class="wire" d="M304 512 L304 545" marker-end="url(#arrow)"/>
+  <path class="wire" d="M304 619 L304 682.5" marker-end="url(#arrow)"/>
+  <g class="node">
+    <rect x="144" y="81" width="320" height="50" rx="23"/>
+    <text x="304" y="114"><tspan x="304" dy="0">Sau hai lần đọc Bluetooth</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="304,162 544,235 304,308 64,235"/>
+    <text x="304" y="229"><tspan x="304" dy="0">Có lệnh tiến, lùi hoặc rẽ</tspan><tspan x="304" dy="28">và không có yêu cầu dừng?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="603" y="175" width="322" height="120"/>
+    <text x="764" y="215"><tspan x="764" dy="0">Xử lý lệnh lái.</tspan><tspan x="764" dy="28">Có lệnh ở lần 2 thì</tspan><tspan x="764" dy="28">ưu tiên lệnh đó.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="44" y="392" width="520" height="120"/>
+    <text x="304" y="432"><tspan x="304" dy="0">Thiếu lệnh lái trong 500 ms: dừng.</tspan><tspan x="304" dy="28">Nếu đang phanh, chờ phanh kết thúc.</tspan><tspan x="304" dy="28">Nếu đang chờ đổi chiều, đợi đủ thời gian.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="44" y="545" width="520" height="74"/>
+    <text x="304" y="576"><tspan x="304" dy="0">Gửi khoảng cách, trạng thái và cài đặt</tspan><tspan x="304" dy="28">qua Bluetooth khi có thể.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="76" y="682.5" width="456" height="55" rx="23"/>
+    <text x="304" y="718"><tspan x="304" dy="0">Quay về đọc Bluetooth lần 1</tspan></text>
+  </g>
+  <text x="573" y="223" class="label"><tspan x="573" dy="0">Có</tspan></text>
+  <text x="259" y="339" class="label"><tspan x="259" dy="0">Không</tspan></text>
+</svg>

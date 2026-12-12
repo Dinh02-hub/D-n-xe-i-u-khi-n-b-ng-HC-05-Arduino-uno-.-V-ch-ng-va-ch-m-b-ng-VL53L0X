@@ -6,9 +6,11 @@
 unsigned long testNow = 0, testMicros = 0;
 uint64_t testClockUs = 0;
 int testPins[20] = {}, testPwm[20] = {};
+int testLightAdc = 1023, testLightReads = 0;
 #include "../../src/Motor.cpp"
 #include "../../src/Sensor.cpp"
 #include "../../src/Bluetooth.cpp"
+#include "../../src/SettingsStorage.cpp"
 #include "../../xe_dieu_khien.ino"
 using namespace Motor;
 using namespace Sensor;
@@ -43,11 +45,15 @@ void expectBrake() {
   assert(testPins[IN3] == LOW && testPins[IN4] == LOW);
   assert(testPwm[ENA] == 255 && testPwm[ENB] == 255);
 }
-void reset(bool connected = true) {
+void reset(bool connected = true, bool keepEeprom = false) {
   setClockUs(0);
   for (int &pin : testPins) pin = LOW;
   for (int &pwm : testPwm) pwm = 0;
   BT.input.clear(); BT.output.clear();
+  if (!keepEeprom) EEPROM = TestEEPROM{};
+  else EEPROM.busySince = micros() - 3400;
+  testLightAdc = LIGHT_DARK_ADC;
+  testLightReads = 0;
   settings = Settings{};
   motorLeft = motorRight = 0;
   lastCommand = stageStarted = brakeStartedUs = 0;
@@ -56,7 +62,7 @@ void reset(bool connected = true) {
   needReleaseForward = false;
   configLength = position = length = 0;
   configStarted = lastRx = lastTx = lastReport = 0;
-  invalid = false; dirty = true; lastState = nullptr;
+  invalid = false; dirty = true; lastState = nullptr; lastSaveStatus = '\0';
   started = frontBlocked = false;
   distance = -1; lastPoll = lastResult = lastStart = 0;
   waitingForResult = true;
@@ -87,6 +93,7 @@ void finishBrake() {
   advanceMs(1); loop(); expect(0, 0); assert(stage == READY);
 }
 void pumpTelemetry() { for (int i = 0; i < 300; ++i) { advanceUs(TELEMETRY_BYTE_US); sendTelemetry(); } }
+void pumpSave() { for (int i = 0; i < 60; ++i) { advanceMs(1); loop(); } }
 
 int main() {
   reset(); expect(0, 0);
@@ -337,11 +344,11 @@ int main() {
   text("D:10\nI:40\nV:100\nA:0\n");
   sample(102); advanceMs(TELEMETRY_INTERVAL_MS);
   pumpTelemetry();
-  assert(BT.output.find("DIST:10.2\nOBSTACLE:0\nSTATE:READY\nCFG:0,100\nSAFE:10,40,60,30\n") != std::string::npos);
+  assert(BT.output.find("DIST:10.2\nOBSTACLE:0\nSTATE:READY\nLIGHT:1,0,P\nCFG:0,100\nSAFE:10,40,60,30\n") != std::string::npos);
   sample(8190); pumpTelemetry();
   assert(BT.output.find("DIST:-1\nOBSTACLE:0\nSTATE:SENSOR_FAULT\n") != std::string::npos);
   reset(); sample(167); pumpTelemetry();
-  assert(BT.output.find("DIST:16.7\nOBSTACLE:1\nSTATE:BLOCKED\nCFG:1,60\nSAFE:40,60,60,30\n")
+  assert(BT.output.find("DIST:16.7\nOBSTACLE:1\nSTATE:BLOCKED\nLIGHT:1,0,D\nCFG:1,60\nSAFE:40,60,60,30\n")
          != std::string::npos);
   // Telemetry phát theo nhịp và nhường lượt nhận cấu hình hoặc pha phanh.
   reset();
@@ -362,6 +369,92 @@ int main() {
   reset(); send('F'); Wire.ready = false;
   pumpTelemetry();
   assert(BT.output.find("DIST:120.0\n") != std::string::npos);
+
+  reset();
+  assert(settings.lightEnabled && lightPercent() == 0 && testLightReads == 1);
+  assert(SettingsStorage::status() == 'D' && EEPROM.writes == 0);
+  constexpr int adcSpan = LIGHT_DARK_ADC - LIGHT_BRIGHT_ADC;
+  for (int percent : {0, 24, 25, 59, 60, 80, 81, 100}) {
+    testLightAdc = LIGHT_DARK_ADC - (percent * adcSpan + 50) / 100;
+    Sensor::resetLight();
+    loop();
+    assert(lightPercent() == percent);
+  }
+  testLightAdc = 506; // Flash at 51% on the previous scale.
+  Sensor::resetLight(); loop(); assert(lightPercent() == 95);
+  testLightAdc = 820; // Room at 20% on the previous scale.
+  Sensor::resetLight(); loop(); assert(lightPercent() == 37);
+  testLightAdc = 729; // Room at 29% on the previous scale.
+  Sensor::resetLight(); loop(); assert(lightPercent() == 54);
+  testLightAdc = 9;
+  Sensor::resetLight(); loop(); assert(lightPercent() == 100);
+  testLightAdc = LIGHT_BRIGHT_ADC;
+  Sensor::resetLight(); loop();
+  testLightAdc = LIGHT_DARK_ADC;
+  int readsBeforeStep = testLightReads;
+  advanceMs(99); loop(); assert(testLightReads == readsBeforeStep && lightPercent() == 100);
+  advanceMs(1); loop(); assert(testLightReads == readsBeforeStep + 1 && lightPercent() == 75);
+  advanceMs(100); loop(); assert(lightPercent() == 56);
+  for (int i = 0; i < 24; ++i) {
+    advanceMs(100); loop();
+  }
+  assert(lightPercent() == 0);
+  constexpr int midpoint = (LIGHT_DARK_ADC + LIGHT_BRIGHT_ADC) / 2;
+  testLightAdc = midpoint;
+  Sensor::resetLight(); loop();
+  for (int i = 0; i < 12; ++i) {
+    testLightAdc = i % 2 == 0 ? midpoint - 5 : midpoint + 5;
+    advanceMs(100); loop();
+    assert(lightPercent() == 50);
+  }
+  send('L'); expect(1, -1);
+  text("H:"); assert(settings.lightEnabled);
+  text("0\r\nH:2\nH:00\n"); assert(!settings.lightEnabled && lightPercent() == -1);
+  expect(1, -1);
+  int reads = testLightReads;
+  advanceMs(150); loop(); assert(testLightReads == reads);
+  send('S'); expect(0, 0);
+  pumpTelemetry(); assert(BT.output.find("LIGHT:0,-1,P\n") != std::string::npos);
+  testLightAdc = LIGHT_BRIGHT_ADC;
+  text("H:1\n"); assert(settings.lightEnabled && lightPercent() == 100 && testLightReads == reads + 1);
+  pumpTelemetry(); assert(BT.output.find("LIGHT:1,100,D\n") != std::string::npos);
+  assert(EEPROM.writes == 0);
+
+  reset();
+  text("A:0\nV:31\nD:25\nI:90\nZ:85\nE:40\nH:0\n");
+  advanceMs(950); loop(); assert(EEPROM.writes == 0);
+  text("V:32\nV:33\n");
+  advanceMs(900); loop(); assert(EEPROM.writes == 0);
+  send('F'); advanceMs(150); send('F'); expect(1, 1);
+  assert(EEPROM.writes == 0 && SettingsStorage::status() == 'P');
+  send('S'); expect(0, 0);
+  for (int i = 0; i < 11; ++i) { advanceMs(4); loop(); }
+  assert(!EEPROM.ready() && SettingsStorage::status() == 'P');
+  pumpSave(); assert(SettingsStorage::status() == 'S');
+  pumpTelemetry(); assert(BT.output.find("LIGHT:0,-1,S\n") != std::string::npos);
+  unsigned writes = EEPROM.writes;
+  text("V:33\nH:0\n");
+  advanceMs(1100); pumpSave(); assert(EEPROM.writes == writes);
+
+  reset(true, true);
+  expect(0, 0);
+  assert(!settings.avoidanceEnabled && settings.speedPercent == 33 && settings.stopDistanceCm == 25 &&
+         settings.sensorIntervalMs == 90 && settings.slowdownZoneCm == 85 && settings.brakeMs == 40 &&
+         !settings.lightEnabled && testLightReads == 0 && SettingsStorage::status() == 'S');
+  send('S'); pumpTelemetry(); expect(0, 0);
+  assert(BT.output.find("CFG:0,33\nSAFE:25,90,85,40\n") != std::string::npos);
+  text("V:35\n"); advanceMs(1000); loop(); // Target slot invalidated, then interrupt the write.
+  reset(true, true); assert(settings.speedPercent == 33 && SettingsStorage::status() == 'S');
+  text("V:36\n"); advanceMs(1000); pumpSave(); assert(SettingsStorage::status() == 'S');
+  reset(true, true); assert(settings.speedPercent == 36);
+  EEPROM.data[11 + 4] ^= 1; // Newest slot has a valid-range speed with a bad CRC.
+  reset(true, true); assert(settings.speedPercent == 33);
+  EEPROM.data[4] ^= 1;
+  reset(true, true); expect(0, 0);
+  assert(settings.speedPercent == 60 && settings.avoidanceEnabled && settings.lightEnabled &&
+         SettingsStorage::status() == 'D');
+  pumpTelemetry(); assert(BT.output.find("LIGHT:1,0,D\n") != std::string::npos);
+  std::cout << "PASS: light ADC cadence/boundaries, config parser, EEPROM recovery and restart at rest\n";
   std::cout << "PASS: PWM ramp, electric brake timing, configuration/telemetry, GPIO, STOP, watchdog, reversal, sensor faults, release latch and clock wrap\n";
   return 0;
 }

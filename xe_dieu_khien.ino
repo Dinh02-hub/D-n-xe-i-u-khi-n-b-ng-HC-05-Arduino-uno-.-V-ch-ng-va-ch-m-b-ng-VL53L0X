@@ -1,10 +1,12 @@
 #include "include/Bluetooth.h"
+#include "include/Config.h"
 #include "include/Motor.h"
 #include "include/Sensor.h"
 
 void setup()
 {
     Motor::begin();
+    SettingsStorage::begin();
     Bluetooth::begin();
     Sensor::begin();
 }
@@ -29,5 +31,13 @@ void loop()
     }
 
     Motor::service();
+    if (!Motor::braking())
+    {
+        Sensor::serviceLight();
+    }
+    if (!Motor::active())
+    {
+        SettingsStorage::service();
+    }
     Bluetooth::sendTelemetry();
 }

@@ -17,6 +17,11 @@ constexpr byte CLEAR_MARGIN_CM = 5;
 constexpr int MIN_SENSOR_DISTANCE_MM = 20;
 constexpr int MAX_SENSOR_DISTANCE_CM = 200;
 
+constexpr byte LIGHT_PIN = A0;
+constexpr unsigned long LIGHT_INTERVAL_MS = 100;
+// AO drops as light increases. ADC ~506 inferred from the flash reading maps to ~95%.
+constexpr int LIGHT_DARK_ADC = 1023, LIGHT_BRIGHT_ADC = 480;
+
 // Bluetooth và nhịp gửi trạng thái.
 constexpr byte BT_RX = 4, BT_TX = 5;
 constexpr unsigned long CONFIG_TIMEOUT_MS = 100, TELEMETRY_INTERVAL_MS = 250;
@@ -31,6 +36,15 @@ struct Settings
     byte sensorIntervalMs = 60;
     byte slowdownZoneCm = 60;
     byte brakeMs = 30;
+    bool lightEnabled = true;
 };
 
 extern Settings settings;
+
+namespace SettingsStorage
+{
+    void begin();
+    void changed();
+    void service();
+    char status();
+}

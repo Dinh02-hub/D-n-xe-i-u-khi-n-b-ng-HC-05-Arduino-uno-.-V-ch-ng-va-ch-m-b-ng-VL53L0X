@@ -7,4 +7,7 @@ namespace Sensor
     void updateObstacle();
     int distanceTenths();
     bool blocked();
+    void resetLight();
+    void serviceLight();
+    int lightPercent();
 }

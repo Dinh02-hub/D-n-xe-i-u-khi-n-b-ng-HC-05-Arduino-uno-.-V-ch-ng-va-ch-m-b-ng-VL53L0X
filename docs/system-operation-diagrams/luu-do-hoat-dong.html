@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lưu đồ hoạt động tổng thể</title>
+  <style>
+    body { margin: 0; background: #fff; color: #000; }
+    main { box-sizing: border-box; width: min(100%, 960px); margin: auto; padding: 24px 16px; }
+    figure { margin: 0; }
+    figure + figure { border-top: 1px solid #000; margin-top: 24px; padding-top: 24px; }
+    a, img { display: block; }
+    img { width: 100%; max-height: 85svh; object-fit: contain; }
+    @page { size: A4 portrait; margin: 14mm; }
+    @media print {
+      main { width: 160mm; padding: 0; }
+      figure { break-inside: avoid; }
+      figure + figure { break-before: page; border: 0; margin: 0; padding: 0; }
+      img { max-height: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <figure>
+      <a href="luu-do-hoat-dong.svg"><img src="luu-do-hoat-dong.svg" alt="Hình 5.2a – Một vòng xử lý trên Uno"></a>
+    </figure>
+    <figure>
+      <a href="luu-do-xu-ly-lenh.svg"><img src="luu-do-xu-ly-lenh.svg" alt="Hình 5.2b – Có lệnh lái mới không?"></a>
+    </figure>
+  </main>
+</body>
+</html>

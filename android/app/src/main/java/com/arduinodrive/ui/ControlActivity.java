@@ -13,14 +13,15 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import com.arduinodrive.R;
 import com.arduinodrive.control.CommandJournal;
+import com.arduinodrive.control.CommandJournal.Type;
 import com.arduinodrive.control.ControlCommand;
-import com.arduinodrive.control.DifferentialMixer;
 import com.arduinodrive.control.DriveController;
-import com.arduinodrive.control.MotorState;
 import com.arduinodrive.simulation.SimulationTransport;
 import com.arduinodrive.transport.BluetoothTransport;
 import com.arduinodrive.transport.CommandTransport;
@@ -28,7 +29,7 @@ import com.arduinodrive.transport.TelemetryParser;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.android.material.slider.Slider;
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -44,23 +45,31 @@ public final class ControlActivity extends BaseActivity {
     private BluetoothTransport bluetooth;
     private boolean simulation;
     private String connectionMessage;
-    private CommandJournal journal;
-    private TextView motion, motors, timer, log, logCount;
+    private final CommandJournal journal = new CommandJournal();
+    private final CommandJournalAdapter journalAdapter = new CommandJournalAdapter();
+    private TextView motion;
+    private ListView journalList;
+    private boolean journalOpen, journalConnected;
+    private String lastCfgLog, lastSafeLog;
+    private TelemetryParser.LightReading loggedLight;
+    private int loggedLightPercent;
+    private long lightLoggedAt;
     private TelemetryParser.Snapshot frontTelemetry;
     private long telemetryReceivedAt;
     private static final long TELEMETRY_STALE_MS = 1000;
     private Slider speedSlider;
     private SwitchMaterial avoidanceSwitch;
     private boolean applyingSettings, speedDragging, speedQueued, confirmedAvoidance = true;
-    private boolean sessionDefaultsPending = true, settingsTimedOut;
+    private boolean settingsTimedOut;
     private int confirmedSpeed = 60, sliderTarget = 60;
     private Boolean requestedAvoidance;
     private Integer requestedSpeed;
     private long settingsReceivedAt, settingsRequestAt, lastSpeedSentAt;
+    private boolean resumed;
     private static final long SPEED_SEND_INTERVAL_MS = 120;
     private final Runnable sendSpeed = () -> {
         speedQueued = false;
-        if (!canConfigure()) { renderSettings(); return; }
+        if (!resumed || !settingsFresh()) { renderSettings(); return; }
         requestedSpeed = sliderTarget;
         settingsRequestAt = lastSpeedSentAt = SystemClock.elapsedRealtime();
         settingsTimedOut = false;
@@ -68,20 +77,13 @@ public final class ControlActivity extends BaseActivity {
         else bluetooth.setSpeed(sliderTarget);
         renderSettings();
     };
-    private BottomSheetBehavior<View> debugSheet;
-    private OnBackPressedCallback debugBack;
-    private boolean debugOpen;
-    private long sessionStart;
-    private boolean resumed;
+    private OnBackPressedCallback journalBack;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!resumed) return;
             controller.heartbeat();
             renderTelemetry();
             renderSettings();
-            long seconds = (SystemClock.elapsedRealtime() - sessionStart) / 1000;
-            String elapsed = String.format(Locale.US, "%02d:%02d", seconds / 60, seconds % 60);
-            if (!elapsed.contentEquals(timer.getText())) timer.setText(elapsed);
             handler.postDelayed(this, 175);
         }
     };
@@ -92,24 +94,30 @@ public final class ControlActivity extends BaseActivity {
         applyInsets(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         motion = findViewById(R.id.motionText);
-        motors = findViewById(R.id.motorValues);
-        timer = findViewById(R.id.sessionTimer);
-        log = findViewById(R.id.commandLog);
-        logCount = findViewById(R.id.logCount);
-        sessionStart = SystemClock.elapsedRealtime();
-        journal = new CommandJournal(getFilesDir());
         simulation = getIntent().getBooleanExtra("simulation", false);
         Log.i(TAG, "activity=" + activityId + " onCreate simulation=" + simulation
                 + " restored=" + (state != null) + " device=" + getIntent().getStringExtra("device_address"));
         if (simulation) {
             simulationTransport = new SimulationTransport(true);
             transport = simulationTransport;
+            record(Type.SYS, getString(R.string.simulation_on));
         } else {
             connectionMessage = getString(R.string.connecting);
             bluetooth = new BluetoothTransport(new BluetoothTransport.Listener() {
                 @Override public void onConnectionChanged(boolean connected, String error) {
                     Log.i(TAG, "activity=" + activityId + " connection_changed connected=" + connected + " error=" + error);
                     if (isDestroyed()) return;
+                    if (connected) {
+                        record(Type.SYS, getString(R.string.bluetooth_connected));
+                    } else {
+                        // Chỉ đưa tên bước lỗi vào nhật ký, tránh lưu địa chỉ và nội dung exception.
+                        String stage = error == null ? "I/O" : error.split(":", 2)[0];
+                        record(Type.ERROR, getString(journalConnected
+                                ? R.string.journal_link_lost : R.string.journal_link_failed, stage));
+                    }
+                    journalConnected = connected;
+                    lastCfgLog = lastSafeLog = null;
+                    loggedLight = null;
                     frontTelemetry = null;
                     handler.removeCallbacks(sendSpeed);
                     speedQueued = false;
@@ -118,35 +126,80 @@ public final class ControlActivity extends BaseActivity {
                     confirmedAvoidance = true;
                     confirmedSpeed = sliderTarget = 60;
                     settingsReceivedAt = 0;
-                    sessionDefaultsPending = true;
                     settingsTimedOut = false;
                     safetyStop(); // Đổi kết nối yêu cầu nhấn lại nút lái.
-                    connectionMessage = connected ? getString(R.string.bluetooth_connected)
+                    connectionMessage = connected ? getString(R.string.bluetooth_connected_short)
                             : getString(R.string.connection_lost, error);
                     updateAvailability();
                     render(ControlCommand.stop());
                     renderTelemetry();
                 }
                 @Override public void onCommandSent(ControlCommand command) {
-                    if (!isDestroyed()) onCommand(command);
+                    if (!isDestroyed()) onCommand(command, Type.TX);
+                }
+                @Override public void onConfigurationSent(String frame) {
+                    if (isDestroyed()) return;
+                    String command = frame.trim();
+                    if (command.equals("H:1") || command.equals("H:0")) {
+                        record(Type.TX, getString(command.equals("H:1")
+                                ? R.string.journal_light_enable : R.string.journal_light_disable, command));
+                    } else {
+                        record(Type.TX, command);
+                    }
                 }
                 @Override public void onTelemetry(TelemetryParser.Snapshot snapshot, long receivedAt) {
                     if (isDestroyed()) return;
+                    if (frontTelemetry == null || snapshot.state != frontTelemetry.state
+                            || snapshot.obstacle != frontTelemetry.obstacle) {
+                        String range = snapshot.distanceCm < 0 ? "-1"
+                                : String.format(Locale.US, "%.1f cm", snapshot.distanceCm);
+                        record(Type.RX, "DIST:" + range + " · OBSTACLE:" + (snapshot.obstacle ? 1 : 0)
+                                + " · STATE:" + snapshot.state.name());
+                    }
                     frontTelemetry = snapshot;
                     telemetryReceivedAt = receivedAt;
                     renderTelemetry();
                 }
                 @Override public void onSettings(boolean enabled, int speed, long receivedAt) {
-                    if (!isDestroyed()) acceptSettings(enabled, speed, receivedAt);
+                    if (isDestroyed()) return;
+                    String frame = "CFG:" + (enabled ? 1 : 0) + "," + speed;
+                    if (!frame.equals(lastCfgLog)) record(Type.RX, frame);
+                    lastCfgLog = frame;
+                    acceptSettings(enabled, speed, receivedAt);
+                }
+                @Override public void onSafetySettings(TelemetryParser.SafetySettings settings) {
+                    if (isDestroyed()) return;
+                    String frame = "SAFE:" + settings.distanceCm + "," + settings.intervalMs + ","
+                            + settings.slowdownZoneCm + "," + settings.brakeMs;
+                    if (!frame.equals(lastSafeLog)) record(Type.RX, frame);
+                    lastSafeLog = frame;
+                }
+                @Override public void onLight(TelemetryParser.LightReading reading, long receivedAt) {
+                    if (isDestroyed()) return;
+                    if (loggedLight == null || loggedLight.saveStatus != reading.saveStatus) {
+                        record(Type.RX, getString(R.string.journal_settings_storage,
+                                getString(storageLabel(reading.saveStatus))));
+                    }
+                    if (loggedLight == null || loggedLight.enabled != reading.enabled
+                            || (loggedLight.percent < 0) != (reading.percent < 0)
+                            || (loggedLightPercent != reading.percent && receivedAt - lightLoggedAt >= 2000)) {
+                        record(Type.RX, getString(R.string.journal_light, lightValue(reading),
+                                getString(lightLabel(reading))));
+                        lightLoggedAt = receivedAt;
+                        loggedLightPercent = reading.percent;
+                    }
+                    loggedLight = reading;
+                    renderLight();
+                    renderSettings();
                 }
             });
             transport = bluetooth;
         }
         // Bluetooth báo sau khi ghi thành công, còn mô phỏng báo ngay.
         controller = new DriveController(transport, command -> {
-            if (simulation) onCommand(command);
+            if (simulation) onCommand(command, Type.SYS);
         });
-        setupDebugPanel();
+        setupJournal();
         setupConfiguration();
         bindHoldButton(findViewById(R.id.forwardButton), 'F');
         bindHoldButton(findViewById(R.id.reverseButton), 'B');
@@ -164,6 +217,7 @@ public final class ControlActivity extends BaseActivity {
         mode.setOnCheckedChangeListener((button, enabled) -> {
             safetyStop();
             simulationTransport.setEnabled(enabled);
+            record(Type.SYS, getString(enabled ? R.string.simulation_on : R.string.journal_simulation_disabled));
             updateAvailability();
             render(ControlCommand.stop());
         });
@@ -188,6 +242,7 @@ public final class ControlActivity extends BaseActivity {
                 Log.w(TAG, "activity=" + activityId + " connect_preflight_failed address=" + address
                         + " adapterPresent=" + (adapter != null));
                 connectionMessage = getString(R.string.select_device_first);
+                record(Type.ERROR, connectionMessage);
                 updateAvailability();
                 return;
             }
@@ -196,6 +251,7 @@ public final class ControlActivity extends BaseActivity {
         } catch (SecurityException | IllegalArgumentException error) {
             Log.e(TAG, "activity=" + activityId + " connect_preflight_failure", error);
             connectionMessage = getString(R.string.connection_lost, error.getMessage());
+            record(Type.ERROR, getString(R.string.journal_preflight_error));
             updateAvailability();
         }
     }
@@ -247,7 +303,7 @@ public final class ControlActivity extends BaseActivity {
         });
     }
 
-    private boolean canDrive() { return resumed && !debugOpen && controller.isAvailable(); }
+    private boolean canDrive() { return resumed && !journalOpen && controller.isAvailable(); }
     private void releaseButton(View view, char direction) {
         if (heldPointers.remove(view) == null) return;
         view.setPressed(false);
@@ -265,7 +321,7 @@ public final class ControlActivity extends BaseActivity {
         render(ControlCommand.stop());
     }
     private void updateAvailability() {
-        boolean ready = transport.isAvailable() && resumed && !debugOpen;
+        boolean ready = transport.isAvailable() && resumed && !journalOpen;
         int[] ids = {R.id.forwardButton, R.id.reverseButton, R.id.leftButton, R.id.rightButton};
         for (int id : ids) findViewById(id).setEnabled(ready);
         ((TextView) findViewById(R.id.controlStatus)).setText(simulation
@@ -274,7 +330,7 @@ public final class ControlActivity extends BaseActivity {
         renderSettings();
     }
     private boolean settingsFresh() {
-        return transport.isAvailable() && (simulation || (!sessionDefaultsPending
+        return transport.isAvailable() && (simulation || (settingsReceivedAt != 0
                 && SystemClock.elapsedRealtime() - settingsReceivedAt < TELEMETRY_STALE_MS));
     }
     private boolean canConfigure() { return canDrive() && settingsFresh(); }
@@ -282,7 +338,6 @@ public final class ControlActivity extends BaseActivity {
         speedSlider = findViewById(R.id.speedSlider);
         ((SpeedArcView) findViewById(R.id.speedArc)).bindValueLabel(findViewById(R.id.speedValue));
         avoidanceSwitch = findViewById(R.id.avoidanceSwitch);
-        if (simulation) sessionDefaultsPending = false;
         avoidanceSwitch.setOnCheckedChangeListener((button, enabled) -> {
             if (applyingSettings) return;
             if (!canConfigure()) { renderSettings(); return; }
@@ -317,9 +372,6 @@ public final class ControlActivity extends BaseActivity {
         renderSettings(); // Hiện ngay giá trị xem trước cùng trạng thái xác nhận của Arduino.
     }
     private void acceptSettings(boolean enabled, int speed, long receivedAt) {
-        // Bỏ CFG còn đệm từ phiên trước cho tới khi xác nhận cấu hình khởi đầu.
-        if (sessionDefaultsPending && (!enabled || speed != 60)) { renderSettings(); return; }
-        sessionDefaultsPending = false;
         settingsReceivedAt = receivedAt;
         confirmedAvoidance = enabled;
         confirmedSpeed = speed;
@@ -348,65 +400,88 @@ public final class ControlActivity extends BaseActivity {
         boolean preview = fresh && (speedQueued || requestedSpeed != null);
         int shown = preview ? sliderTarget : confirmedSpeed;
         ((SpeedArcView) findViewById(R.id.speedArc)).setSpeed(shown, fresh);
+        TelemetryParser.LightReading light = bluetooth == null ? null : bluetooth.getFreshLight();
         ((TextView) findViewById(R.id.settingsStatus)).setText(!fresh ? getString(R.string.settings_syncing)
                 : settingsTimedOut ? getString(R.string.settings_unconfirmed)
                 : preview ? getString(R.string.speed_preview_status, confirmedSpeed)
                 : pending ? getString(R.string.settings_sending)
-                : simulation ? getString(R.string.simulation_on) : getString(R.string.settings_confirmed));
+                : simulation ? getString(R.string.simulation_on) : light == null
+                ? getString(R.string.settings_confirmed) : getString(storageLabel(light.saveStatus)));
     }
-    private void setupDebugPanel() {
-        View panel = findViewById(R.id.debugPanel);
-        debugSheet = BottomSheetBehavior.from(panel);
-        debugSheet.setSkipCollapsed(true);
-        debugSheet.setState(BottomSheetBehavior.STATE_HIDDEN);
-        debugBack = new OnBackPressedCallback(false) {
-            @Override public void handleOnBackPressed() { debugSheet.setState(BottomSheetBehavior.STATE_HIDDEN); }
+    private void setupJournal() {
+        View header = findViewById(R.id.journalHeader);
+        ((TextView) header.findViewById(R.id.journalTime)).setText(R.string.journal_time);
+        ((TextView) header.findViewById(R.id.journalType)).setText(R.string.journal_type);
+        ((TextView) header.findViewById(R.id.journalMessage)).setText(R.string.journal_message);
+        journalList = findViewById(R.id.commandLog);
+        journalList.setEmptyView(findViewById(R.id.journalEmpty));
+        journalList.setAdapter(journalAdapter);
+        journalBack = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() { showJournal(false); }
         };
-        getOnBackPressedDispatcher().addCallback(this, debugBack);
-        debugSheet.addBottomSheetCallback(new BottomSheetBehavior.BottomSheetCallback() {
-            @Override public void onStateChanged(View sheet, int state) {
-                setDebugOpen(state != BottomSheetBehavior.STATE_HIDDEN);
-            }
-            @Override public void onSlide(View sheet, float offset) { }
-        });
+        getOnBackPressedDispatcher().addCallback(this, journalBack);
         findViewById(R.id.logButton).setOnClickListener(view -> {
-            safetyStop();
-            setDebugOpen(true);
-            debugSheet.setState(BottomSheetBehavior.STATE_EXPANDED);
+            if (!heldPointers.isEmpty() || controller.getActiveCommand() != 'S') {
+                Toast.makeText(this, R.string.journal_release_controls, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            showJournal(true);
         });
-        findViewById(R.id.closeLogButton).setOnClickListener(view -> debugSheet.setState(BottomSheetBehavior.STATE_HIDDEN));
-        findViewById(R.id.debugScrim).setOnClickListener(view -> debugSheet.setState(BottomSheetBehavior.STATE_HIDDEN));
+        findViewById(R.id.closeLogButton).setOnClickListener(view -> showJournal(false));
+        findViewById(R.id.clearJournalButton).setOnClickListener(view -> {
+            journal.clear();
+            refreshJournal();
+        });
     }
-    private void setDebugOpen(boolean open) {
-        debugOpen = open;
-        if (open) safetyStop();
-        debugBack.setEnabled(open);
-        findViewById(R.id.debugScrim).setVisibility(open ? View.VISIBLE : View.GONE);
-        findViewById(R.id.debugPanel).setImportantForAccessibility(open
-                ? View.IMPORTANT_FOR_ACCESSIBILITY_AUTO : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+
+    private void showJournal(boolean open) {
+        // Cả hai giao diện dùng chung cửa sổ ngang và giữ nguyên phiên Bluetooth.
+        journalOpen = open;
+        journalBack.setEnabled(open);
+        findViewById(R.id.drivePanel).setVisibility(open ? View.GONE : View.VISIBLE);
+        findViewById(R.id.journalPanel).setVisibility(open ? View.VISIBLE : View.GONE);
+        if (open) {
+            refreshJournal();
+            journalList.setSelection(journalAdapter.getCount() - 1);
+        } else {
+            journalAdapter.submit(Collections.emptyList());
+        }
         updateAvailability();
     }
-    private void onCommand(ControlCommand command) {
-        journal.append(SystemClock.elapsedRealtime() - sessionStart, command);
-        log.setText(journal.getTail());
-        logCount.setText(journal.hasWriteFailed() ? getString(R.string.log_error)
-                : getString(R.string.log_count, journal.getCount()));
-        // Giá trị motor biểu thị hướng theo lệnh lái hiện tại.
+
+    private void refreshJournal() {
+        if (!journalOpen) return;
+        journalAdapter.submit(journal.snapshot());
+        findViewById(R.id.clearJournalButton).setEnabled(journalAdapter.getCount() > 0);
+    }
+
+    private void record(Type type, String message) {
+        journal.append(type, message);
+        refreshJournal();
+    }
+
+    private void onCommand(ControlCommand command, Type type) {
+        int format = type == Type.SYS ? R.string.journal_simulation_motion : R.string.journal_motion;
+        int action = command.value == 'S' ? R.string.stop : motionLabel(command);
+        if (journal.appendCommand(type, command, getString(format, getString(action), String.valueOf(command.value)))) {
+            refreshJournal();
+        }
         render(ControlCommand.of(controller.getActiveCommand()));
     }
+
+    private int motionLabel(ControlCommand command) {
+        switch (command.value) {
+            case 'F': return R.string.moving_forward;
+            case 'B': return R.string.moving_reverse;
+            case 'L': return R.string.turn_left;
+            case 'R': return R.string.turn_right;
+            default: return R.string.stopped;
+        }
+    }
+
     private void render(ControlCommand command) {
         if (!transport.isAvailable() || !resumed) command = ControlCommand.stop();
-        MotorState state = DifferentialMixer.mix(command);
-        motors.setText(getString(R.string.motor_value, state.left, state.right));
-        int text;
-        switch (command.value) {
-            case 'F': text = R.string.moving_forward; break;
-            case 'B': text = R.string.moving_reverse; break;
-            case 'L': text = R.string.turn_left; break;
-            case 'R': text = R.string.turn_right; break;
-            default: text = R.string.stopped;
-        }
-        motion.setText(getString(R.string.requested_motion, getString(text)));
+        motion.setText(getString(R.string.requested_motion, getString(motionLabel(command))));
     }
     private void animatePress(View view, boolean pressed) {
         view.animate().cancel();
@@ -414,6 +489,7 @@ public final class ControlActivity extends BaseActivity {
                 .setDuration(80).start();
     }
     private void renderTelemetry() {
+        renderLight();
         boolean hasTelemetry = !simulation && transport.isAvailable() && frontTelemetry != null;
         boolean fresh = hasTelemetry && SystemClock.elapsedRealtime() - telemetryReceivedAt < TELEMETRY_STALE_MS;
         TextView distance = findViewById(R.id.frontDistance);
@@ -449,6 +525,42 @@ public final class ControlActivity extends BaseActivity {
         card.setCardBackgroundColor(themeColor(warning ? R.attr.driveWarningSurface : R.attr.driveSurface));
         card.setStrokeColor(themeColor(warning ? R.attr.driveDanger : R.attr.driveLine));
     }
+
+    static int storageLabel(TelemetryParser.SaveStatus status) {
+        switch (status) {
+            case P: return R.string.settings_save_pending;
+            case S: return R.string.settings_saved;
+            default: return R.string.settings_using_defaults;
+        }
+    }
+
+    private String lightValue(TelemetryParser.LightReading light) {
+        return light == null || light.percent < 0 ? getString(R.string.value_unknown)
+                : getString(R.string.light_percent, light.percent);
+    }
+
+    private int lightLabel(TelemetryParser.LightReading light) {
+        if (light == null) return bluetooth != null && !bluetooth.isAvailable()
+                ? R.string.light_disconnected : R.string.light_no_data;
+        if (!light.enabled) return R.string.light_off;
+        if (light.percent < 0) return R.string.light_no_data;
+        switch (light.level()) {
+            case DARK: return R.string.light_dark;
+            case NORMAL: return R.string.light_normal;
+            case GOOD: return R.string.light_good;
+            default: return R.string.light_strong;
+        }
+    }
+
+    private void renderLight() {
+        TelemetryParser.LightReading light = bluetooth == null ? null : bluetooth.getFreshLight();
+        TextView value = findViewById(R.id.lightValue);
+        TextView status = findViewById(R.id.lightStatus);
+        String percent = lightValue(light);
+        String label = getString(lightLabel(light));
+        if (!percent.contentEquals(value.getText())) value.setText(percent);
+        if (!label.contentEquals(status.getText())) status.setText(label);
+    }
     @Override protected void onResume() {
         super.onResume();
         if (controller == null) return;
@@ -469,7 +581,7 @@ public final class ControlActivity extends BaseActivity {
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus && resumed && controller != null) safetyStop();
+        if (!hasFocus && resumed && controller != null && !journalOpen) safetyStop();
     }
     @Override protected void onDestroy() {
         Log.i(TAG, "activity=" + activityId + " onDestroy finishing=" + isFinishing()
@@ -478,7 +590,6 @@ public final class ControlActivity extends BaseActivity {
         handler.removeCallbacks(sendSpeed);
         speedQueued = false;
         if (bluetooth != null) bluetooth.close();
-        if (journal != null) journal.close();
         super.onDestroy();
     }
 }

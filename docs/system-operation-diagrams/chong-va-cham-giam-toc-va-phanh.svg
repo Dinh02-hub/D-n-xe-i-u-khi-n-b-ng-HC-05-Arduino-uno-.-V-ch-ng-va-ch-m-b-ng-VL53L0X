@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="127.832mm" viewBox="0 0 950 759" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Hình 5.3b – Giữ mức, giảm tốc hay phanh?</title>
+  <defs>
+    <marker id="arrow" markerWidth="11" markerHeight="10" markerUnits="userSpaceOnUse" refX="11" refY="5" orient="auto">
+      <path d="M0 0 L11 5 L0 10 Z" fill="#000"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, sans-serif; font-size: 24px; fill: #000; text-anchor: middle; }
+    .title { font-size: 31px; font-weight: bold; }
+    .label { font-size: 21px; }
+    .node rect, .node polygon { fill: #fff; stroke: #000; stroke-width: 2; }
+    .wire { fill: none; stroke: #000; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="950" height="759" fill="#fff"/>
+  <text x="475" y="49" class="title"><tspan x="475" dy="0">Hình 5.3b – Giữ mức, giảm tốc hay phanh?</tspan></text>
+  <g transform="translate(0 -107)">
+  <path class="wire" d="M107 260 L56 260 L56 718 L332 718"/>
+  <path class="wire" d="M332 320 L332 365.5" marker-end="url(#arrow)"/>
+  <path class="wire" d="M557 426 L586 426" marker-end="url(#arrow)"/>
+  <path class="wire" d="M332 486.5 L332 533" marker-end="url(#arrow)"/>
+  <path class="wire" d="M557 598 L586 598" marker-end="url(#arrow)"/>
+  <path class="wire" d="M332 663 L332 728" marker-end="url(#arrow)"/>
+  <g class="node">
+    <polygon points="332,200 557,260 332,320 107,260"/>
+    <text x="332" y="254"><tspan x="332" dy="0">Đang tiến và đã bật</tspan><tspan x="332" dy="28">chống va chạm?</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="332,365.5 557,426 332,486.5 107,426"/>
+    <text x="332" y="420"><tspan x="332" dy="0">Đang báo</tspan><tspan x="332" dy="28">có vật cản?</tspan></text>
+  </g>
+  <g class="node">
+    <polygon points="332,533 557,598 332,663 107,598"/>
+    <text x="332" y="592"><tspan x="332" dy="0">Khoảng cách nằm</tspan><tspan x="332" dy="28">trong vùng giảm tốc?</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="586" y="356" width="332" height="140"/>
+    <text x="752" y="392"><tspan x="752" dy="0">Phanh điện cả hai bánh.</tspan><tspan x="752" dy="28">Chặn lệnh tiến.</tspan><tspan x="752" dy="28">Mặc định phanh 30 ms.</tspan><tspan x="752" dy="28">Hết phanh thì ngắt động cơ.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="586" y="543.5" width="332" height="109"/>
+    <text x="752" y="578"><tspan x="752" dy="0">Càng gần ngưỡng phanh,</tspan><tspan x="752" dy="28">PWM càng giảm đều</tspan><tspan x="752" dy="28">về gần 30% mức đã chọn.</tspan></text>
+  </g>
+  <g class="node">
+    <rect x="120.5" y="728" width="423" height="94"/>
+    <text x="332" y="769"><tspan x="332" dy="0">Giữ mức PWM người lái chọn.</tspan><tspan x="332" dy="28">Bánh đang dừng nhận PWM 0.</tspan></text>
+  </g>
+  <text x="67" y="246" class="label"><tspan x="67" dy="0">Không</tspan></text>
+  <text x="357" y="346" class="label"><tspan x="357" dy="0">Có</tspan></text>
+  <text x="571" y="412" class="label"><tspan x="571" dy="0">Có</tspan></text>
+  <text x="373" y="513" class="label"><tspan x="373" dy="0">Không</tspan></text>
+  <text x="571" y="584" class="label"><tspan x="571" dy="0">Có</tspan></text>
+  <text x="373" y="692" class="label"><tspan x="373" dy="0">Không</tspan></text>
+  </g>
+</svg>

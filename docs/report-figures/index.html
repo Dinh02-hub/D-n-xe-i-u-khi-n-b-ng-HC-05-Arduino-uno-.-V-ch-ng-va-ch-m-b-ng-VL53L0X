@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hình minh họa báo cáo Arduino Drive</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; background: #fff; color: #171d23; font: 17px/1.42 Arial, "Segoe UI", sans-serif; }
+    main { width: min(1120px, calc(100% - 32px)); margin: 12px auto 24px; }
+    figure { margin: 0; padding: 12px 0 14px; break-inside: avoid; background: #fff; }
+    figure + figure { margin-top: 18px; }
+    svg { display: block; width: 100%; height: auto; }
+    svg text { fill: #171d23; font: 20px Arial, "Segoe UI", sans-serif; text-anchor: middle; }
+    .head { font-size: 22px; font-weight: 700; }
+    .compact { font-size: 19px; }
+    .small { font-size: 17px; fill: #303942; }
+    .note { font-size: 18px; fill: #303942; }
+    .code { font: 17px Consolas, "Courier New", monospace; }
+    .start { text-anchor: start; }
+    .end { text-anchor: end; }
+    .box { fill: #fff; stroke: #4b5964; stroke-width: 1.5; }
+    .primary { fill: #edf2f4; }
+    .group { fill: #f7f8f9; stroke: #4b5964; stroke-width: 1.5; }
+    .line, .arrow, .feedback, .two-way { fill: none; stroke: #3b4852; stroke-width: 2; }
+    .arrow, .feedback, .two-way { marker-end: url(#arrow); }
+    .two-way { marker-start: url(#arrow); }
+    .feedback { stroke-dasharray: 5 4; }
+    .grid { stroke: #909ba2; stroke-width: 1; stroke-dasharray: 4 5; }
+    .definitions { position: absolute; width: 0; height: 0; overflow: hidden; }
+    @page { size: A4 portrait; margin: 13mm 14mm; }
+    @media print {
+      main { width: 100%; margin: 0; }
+      figure { padding: 2mm 0; print-color-adjust: exact; }
+      figure + figure { margin-top: 2mm; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arrow" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" viewBox="0 0 10 10" refX="10" refY="5" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 Z" fill="#3b4852"/>
+      </marker>
+      <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse">
+        <path d="M-2 2L2 -2M0 9L9 0M7 11L11 7" stroke="#a0a8ae" stroke-width="1"/>
+      </pattern>
+    </defs>
+  </svg>
+  <main>
+    <figure id="hinh-3-1">
+      <svg viewBox="0 0 1120 282" role="img" aria-labelledby="f31-title">
+        <title id="f31-title">Quan hệ chức năng giữa điện thoại, HC-05, Arduino UNO, cảm biến và động cơ</title>
+        <text class="small" x="262" y="105">Bluetooth SPP</text>
+        <text class="small" x="493" y="131">UART</text>
+        <text class="small" x="764" y="105">PWM + GPIO</text>
+        <rect class="box" x="24" y="120" width="186" height="70" rx="7"/>
+        <rect class="box" x="314" y="120" width="125" height="70" rx="7"/>
+        <rect class="box primary" x="547" y="120" width="164" height="70" rx="7"/>
+        <rect class="box" x="813" y="120" width="115" height="70" rx="7"/>
+        <rect class="box" x="961" y="120" width="135" height="70" rx="7"/>
+        <text class="head" x="117" y="149">Điện thoại</text>
+        <text class="small" x="117" y="174">Android</text>
+        <text class="head" x="376.5" y="162">HC-05</text>
+        <text class="head" x="629" y="162">Arduino UNO</text>
+        <text class="head" x="870.5" y="162">L298N</text>
+        <text class="head compact" x="1028.5" y="149">Hai động cơ</text>
+        <text class="small" x="1028.5" y="174">DC trái và phải</text>
+        <path class="arrow" d="M210 142H314"/>
+        <path class="arrow" d="M439 142H547"/>
+        <path class="arrow" d="M711 155H813"/>
+        <path class="arrow" d="M928 155H961"/>
+        <path class="feedback" d="M314 168H210"/>
+        <path class="feedback" d="M547 168H439"/>
+        <rect class="box" x="358" y="13" width="194" height="56" rx="7"/>
+        <text class="head" x="455" y="48">VL53L0X</text>
+        <rect class="box" x="729" y="13" width="230" height="56" rx="7"/>
+        <text class="head" x="844" y="36">Quang trở</text>
+        <text class="small" x="844" y="58">DO để trống</text>
+        <path class="two-way" d="M509 69V81H594V120"/>
+        <path class="arrow" d="M777 69V81H666V120"/>
+        <text class="small" x="572" y="72">I²C</text>
+        <text class="small" x="686" y="72">AO → A0</text>
+        <path class="feedback" d="M52 213H24"/>
+        <text class="small start" x="63" y="219">Khoảng cách, ánh sáng và cấu hình phản hồi qua UNO → HC-05 → Android</text>
+        <rect class="group" x="24" y="236" width="1072" height="39" rx="7"/>
+        <text class="note" x="560" y="262">Nguồn cấp cho khối điều khiển và khối động cơ · GND chung</text>
+      </svg>
+    </figure>
+
+    <figure id="hinh-4-1">
+      <svg viewBox="0 0 1120 281" role="img" aria-labelledby="f41-title">
+        <title id="f41-title">Cấu trúc ứng dụng Android, giao tiếp Bluetooth và vòng lặp firmware</title>
+        <rect class="group" x="24" y="33" width="293" height="203" rx="7"/>
+        <text class="head" x="170.5" y="65">Ứng dụng Android</text>
+        <text class="code" x="170.5" y="96">ControlActivity</text>
+        <text class="code" x="170.5" y="120">SettingsActivity</text>
+        <text class="code" x="170.5" y="144">DriveController</text>
+        <path class="line" d="M50 160H291"/>
+        <text class="code" x="170.5" y="188">BluetoothTransport</text>
+        <text class="code" x="170.5" y="213">TelemetryParser</text>
+        <rect class="box primary" x="379" y="90" width="193" height="90" rx="7"/>
+        <text class="head compact" x="475.5" y="120">Bluetooth trên UNO</text>
+        <text class="code" x="475.5" y="147">Bluetooth.cpp</text>
+        <text class="small" x="475.5" y="169">Lệnh và telemetry</text>
+        <path class="arrow" d="M317 113H379"/>
+        <path class="arrow" d="M572 113H634"/>
+        <path class="feedback" d="M379 157H317"/>
+        <path class="feedback" d="M634 157H572"/>
+        <rect class="group" x="634" y="12" width="462" height="247" rx="7"/>
+        <text class="head" x="865" y="45">Arduino UNO</text>
+        <text class="small" x="865" y="70">Một vòng lặp trong xe_dieu_khien.ino</text>
+        <rect class="box" x="650" y="86" width="206" height="70" rx="6"/>
+        <rect class="box" x="874" y="86" width="206" height="70" rx="6"/>
+        <rect class="box" x="650" y="170" width="206" height="70" rx="6"/>
+        <rect class="box" x="874" y="170" width="206" height="70" rx="6"/>
+        <text class="head" x="753" y="115">Xử lý lái và phanh</text>
+        <text class="code" x="753" y="140">Motor.cpp</text>
+        <text class="head" x="977" y="115">Cấu hình EEPROM</text>
+        <text class="code" x="977" y="140">SettingsStorage.cpp</text>
+        <text class="head" x="753" y="199">Khoảng cách</text>
+        <text class="small" x="753" y="224">Sensor.cpp · VL53L0X</text>
+        <text class="head" x="977" y="199">Ánh sáng</text>
+        <text class="small" x="977" y="224">Sensor.cpp · đọc A0</text>
+        <path class="arrow" d="M31 266H67"/>
+        <text class="small start" x="78" y="272">Lệnh lái và cài đặt</text>
+        <path class="feedback" d="M323 266H287"/>
+        <text class="small start" x="334" y="272">Dữ liệu và trạng thái phản hồi</text>
+      </svg>
+    </figure>
+
+    <figure id="hinh-5-1">
+      <svg viewBox="0 0 1120 250" role="img" aria-labelledby="f51-title">
+        <title id="f51-title">Ba luồng chức năng điều khiển, giám sát và cài đặt</title>
+        <text class="head start" x="24" y="47">Điều khiển</text>
+        <text class="head start" x="24" y="128">Giám sát</text>
+        <text class="head start" x="24" y="209">Cài đặt</text>
+        <g class="box">
+          <rect x="155" y="8" width="212" height="65" rx="6"/><rect x="398" y="8" width="212" height="65" rx="6"/>
+          <rect x="641" y="8" width="212" height="65" rx="6"/><rect x="884" y="8" width="212" height="65" rx="6"/>
+          <rect x="155" y="89" width="212" height="65" rx="6"/><rect x="398" y="89" width="212" height="65" rx="6"/>
+          <rect x="641" y="89" width="212" height="65" rx="6"/><rect x="884" y="89" width="212" height="65" rx="6"/>
+          <rect x="155" y="170" width="212" height="65" rx="6"/><rect x="398" y="170" width="212" height="65" rx="6"/>
+          <rect x="641" y="170" width="212" height="65" rx="6"/><rect x="884" y="170" width="212" height="65" rx="6"/>
+        </g>
+        <g class="arrow">
+          <path d="M367 41H398"/><path d="M610 41H641"/><path d="M853 41H884"/>
+          <path d="M367 122H398"/><path d="M610 122H641"/><path d="M853 122H884"/>
+          <path d="M367 203H398"/><path d="M610 203H641"/><path d="M853 203H884"/>
+        </g>
+        <text x="261" y="35">Thao tác điện thoại</text>
+        <text class="small" x="261" y="58">Giữ hướng · nhả · STOP</text>
+        <text x="504" y="35">Truyền Bluetooth</text>
+        <text class="small" x="504" y="58">Duy trì lệnh mỗi 175 ms</text>
+        <text x="747" y="35">Kiểm tra điều kiện</text>
+        <text class="small" x="747" y="58">Ưu tiên STOP</text>
+        <text x="990" y="35">Cập nhật động cơ</text>
+        <text class="small" x="990" y="58">Chiều, PWM và phanh</text>
+        <text x="261" y="116">Đọc hai cảm biến</text>
+        <text class="small" x="261" y="139">Theo lịch của UNO</text>
+        <text x="504" y="116">Xử lý mẫu</text>
+        <text class="small" x="504" y="139">Ngưỡng cản · % ánh sáng</text>
+        <text x="747" y="116">Gửi phản hồi</text>
+        <text class="small" x="747" y="139">Khoảng cách và ánh sáng</text>
+        <text x="990" y="116">Hiển thị điện thoại</text>
+        <text class="small" x="990" y="139">Số đo và trạng thái</text>
+        <text x="261" y="197">Thay đổi tham số</text>
+        <text class="small" x="261" y="220">Gửi yêu cầu từ Android</text>
+        <text x="504" y="197">Kiểm tra và áp dụng</text>
+        <text class="small" x="504" y="220">RAM · báo giá trị áp dụng</text>
+        <text x="747" y="197">Lưu EEPROM</text>
+        <text class="small" x="747" y="220">Gom 1 giây · xe đứng yên</text>
+        <text x="990" y="197">Báo kết quả lưu</text>
+        <text class="small" x="990" y="220">Kết nối lại đọc từ UNO</text>
+      </svg>
+    </figure>
+
+    <figure id="luong-dieu-khien">
+      <svg viewBox="0 0 1120 254" role="img" aria-labelledby="drive-flow-title">
+        <title id="drive-flow-title">Luồng điều khiển từ nút lái trên Android đến hai động cơ</title>
+        <rect class="box" x="24" y="53" width="220" height="84" rx="7"/>
+        <rect class="box" x="280" y="53" width="172" height="84" rx="7"/>
+        <rect class="box primary" x="488" y="12" width="372" height="166" rx="7"/>
+        <rect class="box" x="896" y="53" width="200" height="84" rx="7"/>
+        <path class="arrow" d="M244 95H280"/>
+        <path class="arrow" d="M452 95H488"/>
+        <path class="arrow" d="M860 95H896"/>
+        <text class="head" x="134" y="78">Nút lái Android</text>
+        <text class="small" x="134" y="102">Giữ hướng · nhả · STOP</text>
+        <text class="small" x="134" y="124">Lặp lệnh mỗi 175 ms</text>
+        <text class="head" x="366" y="78">Bluetooth</text>
+        <text class="small" x="366" y="102">HC-05 → UNO</text>
+        <text class="code" x="366" y="124">F B L R S</text>
+        <text class="head" x="674" y="44">Xử lý lệnh trên UNO</text>
+        <text class="note" x="674" y="74">Ưu tiên STOP · watchdog 500 ms</text>
+        <text class="note" x="674" y="99">Đổi chiều chờ 100 ms</text>
+        <text class="note" x="674" y="124">Khi tiến và bật bảo vệ: giảm PWM / phanh</text>
+        <text class="small" x="674" y="151">Sau phanh vật cản: cần STOP và hết chặn</text>
+        <text class="head compact" x="996" y="88">L298N → 2 động cơ</text>
+        <text class="small" x="996" y="115">Chiều · PWM · phanh</text>
+        <path class="arrow" d="M674 201V178"/>
+        <rect class="box" x="536" y="201" width="276" height="45" rx="7"/>
+        <text class="small" x="674" y="229">VL53L0X · khoảng cách trước</text>
+      </svg>
+    </figure>
+
+    <figure id="hinh-5-2">
+      <svg viewBox="0 0 1120 316" role="img" aria-labelledby="f52-title">
+        <title id="f52-title">Hệ số PWM truyền động khi tiến, với ngưỡng dừng 40 cm và vùng giảm tốc 60 cm</title>
+        <text class="note start" x="104" y="26">Hệ số PWM truyền động so với mức đặt (%)</text>
+        <text class="small end" x="1084" y="26">Xe tiến · Bật chống va chạm</text>
+        <rect x="104" y="68" width="280" height="180" fill="#f5f5f5"/>
+        <rect x="104" y="68" width="280" height="180" fill="url(#hatch)"/>
+        <rect x="384" y="68" width="420" height="180" fill="#edf2f4"/>
+        <rect x="804" y="68" width="280" height="180" fill="#fff"/>
+        <path class="grid" d="M104 68H1084 M104 194H804 M384 68V248 M804 68V248"/>
+        <text class="head" x="244" y="57">Phanh / dừng</text>
+        <text class="head" x="594" y="57">Giảm PWM</text>
+        <text class="head" x="944" y="57">Giữ mức đặt</text>
+        <path class="line" d="M104 68V248H1084 M97 68H104 M97 194H104 M97 248H104 M384 248V256 M804 248V256 M1084 248V256"/>
+        <path d="M384 194L804 68H1084" fill="none" stroke="#253844" stroke-width="4"/>
+        <circle cx="384" cy="194" r="6" fill="#fff" stroke="#253844" stroke-width="3"/>
+        <circle cx="804" cy="68" r="5" fill="#253844"/>
+        <rect x="132" y="119" width="224" height="72" rx="6" fill="#fff" stroke="#7c868d"/>
+        <text class="note" x="244" y="148">Yêu cầu phanh điện</text>
+        <text class="note" x="244" y="172">rồi ngắt truyền động</text>
+        <text class="small end" x="91" y="74">100</text>
+        <text class="small end" x="91" y="200">30</text>
+        <text class="small end" x="91" y="254">0</text>
+        <text class="small" x="104" y="276">0</text>
+        <text class="small" x="384" y="276">40</text>
+        <text class="small" x="804" y="276">100</text>
+        <text class="small" x="1084" y="276">140</text>
+        <text class="note" x="594" y="307">Khoảng cách đến vật cản (cm)</text>
+      </svg>
+    </figure>
+
+    <figure id="hinh-5-3">
+      <svg viewBox="0 0 1120 124" role="img" aria-labelledby="f53-title">
+        <title id="f53-title">Thang phân loại ánh sáng theo quy ước của báo cáo, từ 0 đến 100 phần trăm</title>
+        <text class="note" x="560" y="25">Mức sáng tương đối (%)</text>
+        <rect class="box" x="24" y="45" width="265" height="70" style="fill:#f4f5f5"/>
+        <rect class="box" x="289" y="45" width="265" height="70" style="fill:#e6ebed"/>
+        <rect class="box" x="554" y="45" width="265" height="70" style="fill:#d7e0e4"/>
+        <rect class="box" x="819" y="45" width="277" height="70" style="fill:#c7d4d9"/>
+        <text class="head" x="156.5" y="74">Yếu</text>
+        <text class="head" x="421.5" y="74">Bình thường</text>
+        <text class="head" x="686.5" y="74">Tốt</text>
+        <text class="head" x="957.5" y="74">Mạnh</text>
+        <text x="156.5" y="101">0–24%</text>
+        <text x="421.5" y="101">25–49%</text>
+        <text x="686.5" y="101">50–74%</text>
+        <text x="957.5" y="101">75–100%</text>
+      </svg>
+    </figure>
+  </main>
+</body>
+</html>

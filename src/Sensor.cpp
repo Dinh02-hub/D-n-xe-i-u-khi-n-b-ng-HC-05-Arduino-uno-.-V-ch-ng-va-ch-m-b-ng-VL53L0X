@@ -13,6 +13,8 @@ namespace Sensor
         constexpr unsigned long READY_POLL_MS = 2, SAMPLE_GRACE_MS = 50, RESTART_INTERVAL_MS = 1000;
         unsigned long lastPoll = 0, lastResult = 0, lastStart = 0;
         bool waitingForResult = true;
+        unsigned long lastLightSample = 0;
+        int light = -1, filteredLightAdc = 0;
 
         bool readRegisters(byte reg, byte *data, byte count)
         {
@@ -78,6 +80,7 @@ namespace Sensor
 
     void begin()
     {
+        resetLight();
         Wire.begin();  // Trên Uno, SDA ở A4 và SCL ở A5.
         Wire.setWireTimeout(2500, true);
         sensor.setTimeout(100);
@@ -91,6 +94,42 @@ namespace Sensor
     int distanceTenths()
     {
         return distance;
+    }
+
+    void resetLight()
+    {
+        light = -1;
+    }
+
+    void serviceLight()
+    {
+        unsigned long now = millis();
+        if (!settings.lightEnabled || (light >= 0 && now - lastLightSample < LIGHT_INTERVAL_MS))
+        {
+            return;
+        }
+        lastLightSample = now;
+        static_assert(LIGHT_BRIGHT_ADC != LIGHT_DARK_ADC, "Light ADC endpoints must differ");
+        constexpr int span = LIGHT_BRIGHT_ADC - LIGHT_DARK_ADC;
+        int adc = analogRead(LIGHT_PIN);
+        // Keep two fractional bits and give each new sample 1/4 weight.
+        if (light < 0)
+        {
+            filteredLightAdc = adc * 4;
+        }
+        else
+        {
+            filteredLightAdc += adc - (filteredLightAdc + 2) / 4;
+        }
+        int offset = (filteredLightAdc + 2) / 4 - LIGHT_DARK_ADC;
+        int level = span > 0 ? offset : -offset;
+        constexpr int range = span > 0 ? span : -span;
+        light = level <= 0 ? 0 : level >= range ? 100 : (level * 100L + range / 2) / range;
+    }
+
+    int lightPercent()
+    {
+        return light;
     }
 
     bool blocked()

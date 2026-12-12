@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150mm" height="95.156mm" viewBox="0 0 640 406" xml:lang="vi" role="img" aria-labelledby="title" font-family="Arial, sans-serif" font-size="22" fill="#000">
+  <title id="title">Arduino Uno R3 và L298N</title>
+  <rect width="640" height="406" fill="#fff"/>
+  <g>
+    <text x="122" y="39" text-anchor="middle" font-size="25" font-weight="700">Arduino Uno R3</text>
+    <text x="518" y="39" text-anchor="middle" font-size="25" font-weight="700">L298N</text>
+    <text x="226" y="80" text-anchor="end">D3</text>
+    <path d="M240 73 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="80">ENA</text>
+    <text x="226" y="123" text-anchor="end">D6</text>
+    <path d="M240 116 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="123">ENB</text>
+    <text x="226" y="166" text-anchor="end">D8</text>
+    <path d="M240 159 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="166">IN1</text>
+    <text x="226" y="209" text-anchor="end">D9</text>
+    <path d="M240 202 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="209">IN2</text>
+    <text x="226" y="252" text-anchor="end">D10</text>
+    <path d="M240 245 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="252">IN3</text>
+    <text x="226" y="295" text-anchor="end">D11</text>
+    <path d="M240 288 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="295">IN4</text>
+    <text x="226" y="338" text-anchor="end">5 V</text>
+    <path d="M240 331 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="338">5 V</text>
+    <text x="226" y="381" text-anchor="end">GND</text>
+    <path d="M240 374 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="381">GND</text>
+  </g>
+</svg>

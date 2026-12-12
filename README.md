@@ -12,16 +12,17 @@ Arduino Drive là ứng dụng Android điều khiển xe hai bánh qua Bluetoot
 2. Nạp firmware cho UNO theo phần bên dưới. Kê bánh lên khỏi mặt đất trước khi cấp nguồn cho xe.
 3. Bật Bluetooth, rồi ghép đôi HC-05 trong **Cài đặt Bluetooth** của điện thoại. Đóng các ứng dụng khác đang kết nối với module.
 4. Mở **Arduino Drive** → **Bắt đầu**. Trong **Cài đặt** của ứng dụng, tắt **Mô phỏng khi mở Điều khiển** nếu đang bật. Quay về màn hình chính, mở **Điều khiển**, cấp quyền **Thiết bị ở gần** nếu được hỏi (Android 12 trở lên) và chọn HC-05 đã ghép đôi.
-5. Sau khi kết nối, chờ **Arduino đã xác nhận** để chỉnh công suất. Giữ **Tiến**, **Lùi**, **Trái** hoặc **Phải** để lái. Nhả hết nút hướng hoặc nhấn **STOP** để dừng. Chỉnh về 0% cũng dừng và xóa hướng đang giữ. Khi tăng công suất trở lại, nhấn hướng mới để chạy.
+5. Sau khi kết nối, chờ ứng dụng nhận cấu hình Arduino để chỉnh công suất. Giữ **Tiến**, **Lùi**, **Trái** hoặc **Phải** để lái. Nhả hết nút hướng hoặc nhấn **STOP** để dừng. Chỉnh về 0% cũng dừng và xóa hướng đang giữ. Khi tăng công suất trở lại, nhấn hướng mới để chạy.
 
 Nếu ghép đôi được nhưng ứng dụng kết nối lỗi, xem [Hướng dẫn chẩn đoán Bluetooth](docs/BLUETOOTH_DIAGNOSTICS.md).
 
 ## Tính năng
 
 - Lái xe qua Bluetooth Classic SPP, xem khoảng cách phía trước và trạng thái cảm biến.
-- Chỉnh công suất PWM từ 0–100% ngay trên màn hình Điều khiển. Đồng hồ hiển thị mức PWM, không đo tốc độ bánh xe. Phiên Bluetooth mới gửi STOP và yêu cầu mức mặc định 60% với hỗ trợ chống va chạm bật.
+- Chỉnh công suất PWM từ 0–100% ngay trên màn hình Điều khiển. Đồng hồ hiển thị mức PWM. Phiên Bluetooth mới gửi STOP rồi lấy cấu hình hiện có từ UNO.
 - Khi đang giữ hướng, ứng dụng gửi lệnh duy trì mỗi 175 ms. Firmware dừng xe sau 500 ms kể từ lệnh lái hợp lệ cuối cùng. Các lệnh chỉnh công suất và cấu hình không gia hạn thời gian này.
 - Bật hoặc tắt hỗ trợ giảm tốc và phanh theo khoảng cách. Mở **Cài đặt** từ màn hình Điều khiển để chỉnh thông số qua phiên Bluetooth đang dùng.
+- Xem mức sáng tương đối 0–100% trên màn hình Điều khiển và bật/tắt **Đo ánh sáng** trong Cài đặt. UNO lưu công suất, thông số chống va chạm và công tắc đo vào EEPROM.
 - Dùng chế độ mô phỏng để làm quen với giao diện khi không có xe. Ứng dụng hỗ trợ giao diện Sáng, Tối và Hệ thống.
 
 ## Ảnh giao diện
@@ -44,6 +45,7 @@ Cần Arduino UNO R3, module L298N, module HC-05, module VL53L0X, hai động c�
 | HC-05 | TXD | UNO D4 (RX) |
 | HC-05 | RXD | UNO D5 (TX), qua chia áp hoặc chuyển mức phù hợp |
 | VL53L0X | SDA / SCL | UNO A4 / A5 (I²C) |
+| Module quang trở | VCC / GND / AO | UNO 5 V / GND chung / A0. Để trống DO. |
 | HC-05, VL53L0X | VCC hoặc VIN | Nguồn phù hợp với từng module. Kiểm tra cả mức logic I²C của module VL53L0X. |
 | UNO, L298N, HC-05, VL53L0X | GND | Chung GND với nguồn động cơ |
 
@@ -63,7 +65,7 @@ Cần Arduino UNO R3, module L298N, module HC-05, module VL53L0X, hai động c�
 
 - Tổng khoảng cách phanh và độ rộng vùng giảm tốc tối đa **200 cm**. Khi đang tiến và tính năng bật, PWM giảm tuyến tính từ mức yêu cầu ở rìa ngoài vùng giảm tốc xuống gần 30% của mức đó ngay trên ngưỡng phanh. Đặt vùng giảm tốc về 0 cm để giữ hành vi phanh theo ngưỡng.
 - Tại hoặc dưới ngưỡng, firmware phanh điện rồi ngắt EN của L298N. Mặc định trạng thái vật cản được xóa khi khoảng cách đạt ít nhất 45 cm. Sau khi phanh do vật cản, nhả hết nút lái hoặc nhấn STOP trước khi nhấn Tiến lại.
-- Bốn thông số lưu trong RAM của UNO đến khi reset. Các thanh trượt trong Cài đặt gửi giá trị khi thả tay hoặc sau 250 ms nếu dùng bàn phím hoặc trợ năng. Khi thiếu phản hồi `CFG` (công suất) hoặc `SAFE` (chống va chạm), hoặc dữ liệu tương ứng đã quá 1 giây, thanh trượt liên quan bị khóa. Ứng dụng báo chưa xác nhận nếu sau 2 giây vẫn thiếu phản hồi khớp.
+- Các thanh trượt trong Cài đặt gửi giá trị khi thả tay hoặc sau 250 ms nếu dùng bàn phím hoặc trợ năng. Khi thiếu phản hồi `CFG` (công suất) hoặc `SAFE` (chống va chạm), hoặc dữ liệu tương ứng đã quá 1 giây, thanh trượt liên quan bị khóa. Ứng dụng báo chưa xác nhận nếu sau 2 giây vẫn thiếu phản hồi khớp. Đợi **Đã lưu trên Arduino** trước khi ngắt nguồn để giữ cấu hình vừa chỉnh.
 - Nếu VL53L0X lỗi, ứng dụng cảnh báo và hiển thị khoảng cách `--`. Xe vẫn nhận lệnh lái thủ công. Bảo vệ theo khoảng cách hoạt động trở lại khi có số đo hợp lệ.
 
 Xem [giao thức Bluetooth](docs/PROTOCOL.md) để biết định dạng lệnh, trạng thái phản hồi và khả năng tương thích với firmware cũ.

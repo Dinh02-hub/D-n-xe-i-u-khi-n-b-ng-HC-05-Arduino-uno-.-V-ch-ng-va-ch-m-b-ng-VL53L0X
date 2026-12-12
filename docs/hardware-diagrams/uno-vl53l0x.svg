@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150mm" height="60.219mm" viewBox="532 382 548 220" xml:lang="vi" role="img" aria-labelledby="title">
+  <title id="title">Arduino Uno R3 và VL53L0X</title>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #000; }
+    path, g rect { stroke: #000; stroke-linecap: round; }
+    path { fill: none; stroke-width: 3.4; }
+  </style>
+  <rect x="532" y="382" width="548" height="220" fill="#fff"/>
+  <g font-size="23">
+    <g aria-label="VL53L0X và Arduino Uno R3">
+      <text x="646" y="417" text-anchor="middle" font-size="29" font-weight="700">VL53L0X</text>
+      <text x="938" y="417" text-anchor="middle" font-size="29" font-weight="700">Arduino Uno R3</text>
+      <desc>Đường cấp điện được đánh dấu nét đứt vì chưa xác định điện áp và chân nguồn của breakout.</desc>
+      <text x="703" y="461" text-anchor="end">VCC / VIN</text>
+      <path d="M714 453 H850" stroke-dasharray="9 7"/>
+      <text x="861" y="461" text-anchor="start">3.3 V / 5 V</text>
+      <text x="703" y="499" text-anchor="end">GND</text>
+      <path d="M714 491 H850"/>
+      <text x="861" y="499" text-anchor="start">GND</text>
+      <text x="703" y="537" text-anchor="end">SDA</text>
+      <path d="M714 529 H850"/>
+      <text x="861" y="537" text-anchor="start">A4 (SDA)</text>
+      <text x="703" y="575" text-anchor="end">SCL</text>
+      <path d="M714 567 H850"/>
+      <text x="861" y="575" text-anchor="start">A5 (SCL)</text>
+    </g>
+  </g>
+</svg>

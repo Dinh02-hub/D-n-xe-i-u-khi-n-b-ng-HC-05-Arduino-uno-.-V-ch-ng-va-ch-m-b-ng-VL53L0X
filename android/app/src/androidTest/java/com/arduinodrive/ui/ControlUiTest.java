@@ -1,16 +1,24 @@
 package com.arduinodrive.ui;
 
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.View;
+import android.widget.ListView;
 import android.widget.TextView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
 import com.arduinodrive.R;
+import com.arduinodrive.control.CommandJournal;
+import com.arduinodrive.control.CommandJournal.Type;
+import com.arduinodrive.control.ControlCommand;
+import com.arduinodrive.control.DriveController;
 import com.arduinodrive.transport.TelemetryParser;
 import com.arduinodrive.transport.BluetoothTransport;
+import com.arduinodrive.transport.CommandTransport;
 import com.google.android.material.slider.Slider;
 import java.nio.charset.StandardCharsets;
 import com.google.android.material.switchmaterial.SwitchMaterial;
@@ -35,8 +43,15 @@ public class ControlUiTest {
         assertTrue(rule.getActivity().hasWindowFocus());
     }
     private void ui(Runnable action) throws Throwable { rule.runOnUiThread(action); }
-    private String newest() { return ((TextView) rule.getActivity().findViewById(R.id.commandLog))
-            .getText().toString().split("\n")[0]; }
+    private CommandJournal journal() { return (CommandJournal) field(rule.getActivity(), "journal"); }
+    private String newest() {
+        java.util.List<CommandJournal.Entry> entries = journal().snapshot();
+        for (int i = entries.size() - 1; i >= 0; i--) {
+            String message = entries.get(i).message;
+            if (message.matches(".* \\([FBLRS]\\)$")) return " " + message.charAt(message.length() - 2);
+        }
+        throw new AssertionError("No logged drive command");
+    }
     private void touch(View view, int action, float x, float y) {
         long now = SystemClock.uptimeMillis();
         MotionEvent event = MotionEvent.obtain(now, now, action, x, y, 0);
@@ -78,27 +93,28 @@ public class ControlUiTest {
         });
     }
     @Test public void heartbeatContinuesWhileTurningAlone() throws Throwable {
+        java.util.concurrent.atomic.AtomicInteger leftCommands = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<ControlCommand> newest = new java.util.concurrent.atomic.AtomicReference<>();
         ui(() -> {
+            CommandTransport recorder = new CommandTransport() {
+                @Override public boolean isAvailable() { return true; }
+                @Override public void send(ControlCommand command) {
+                    newest.set(command);
+                    if (command.value == 'L') leftCommands.incrementAndGet();
+                }
+            };
+            setField("controller", new DriveController(recorder, command -> { }));
             touch(rule.getActivity().findViewById(R.id.leftButton), MotionEvent.ACTION_DOWN, 2, 2);
-            assertTrue(newest().endsWith(" L"));
+            assertEquals('L', newest.get().value);
         });
-        java.util.concurrent.atomic.AtomicBoolean threeLeftCommands = new java.util.concurrent.atomic.AtomicBoolean();
         long deadline = SystemClock.uptimeMillis() + 2000;
-        do {
-            ui(() -> {
-                String[] lines = ((TextView) rule.getActivity().findViewById(R.id.commandLog))
-                        .getText().toString().split("\n");
-                assertTrue(lines[0].endsWith(" L"));
-                threeLeftCommands.set(lines.length == 3
-                        && lines[1].endsWith(" L") && lines[2].endsWith(" L"));
-            });
-            if (threeLeftCommands.get()) break;
+        while (leftCommands.get() < 3 && SystemClock.uptimeMillis() < deadline) {
             SystemClock.sleep(25);
-        } while (SystemClock.uptimeMillis() < deadline);
-        assertTrue("Expected two left-turn heartbeats while holding the button", threeLeftCommands.get());
+        }
+        assertTrue("Expected two left-turn heartbeats while holding the button", leftCommands.get() >= 3);
         ui(() -> {
             touch(rule.getActivity().findViewById(R.id.leftButton), MotionEvent.ACTION_UP, 2, 2);
-            assertTrue(newest().endsWith(" S"));
+            assertEquals('S', newest.get().value);
         });
     }
     @Test public void realMultiPointerDispatchPreservesOtherHeldButtons() throws Throwable {
@@ -158,21 +174,106 @@ public class ControlUiTest {
             assertTrue(newest().endsWith(" S"));
         });
     }
-    @Test public void debugPanelStopsAndLocksControls() throws Throwable {
+    @Test public void journalWaitsForReleaseAndDoesNotSendStopOnOpenOrBack() throws Throwable {
         ui(() -> {
             View forward = rule.getActivity().findViewById(R.id.forwardButton);
             touch(forward, MotionEvent.ACTION_DOWN, 2, 2);
             rule.getActivity().findViewById(R.id.logButton).performClick();
+            assertTrue(newest().endsWith(" F"));
+            assertFalse(rule.getActivity().findViewById(R.id.journalPanel).isShown());
+            touch(forward, MotionEvent.ACTION_UP, 2, 2);
             assertTrue(newest().endsWith(" S"));
+            journal().clear();
+            rule.getActivity().findViewById(R.id.logButton).performClick();
+            assertTrue(rule.getActivity().findViewById(R.id.journalPanel).isShown());
             assertFalse(forward.isEnabled());
-            assertFalse(rule.getActivity().findViewById(R.id.rightButton).isEnabled());
+            assertTrue(journal().snapshot().isEmpty());
         });
         androidx.test.espresso.Espresso.pressBack();
-        SystemClock.sleep(500);
         ui(() -> {
             assertTrue(rule.getActivity().findViewById(R.id.forwardButton).isEnabled());
-            assertTrue(newest().endsWith(" S"));
+            assertTrue(journal().snapshot().isEmpty());
             assertFalse(rule.getActivity().isFinishing());
+        });
+    }
+
+    @Test public void journalKeepsBluetoothSessionAndQueueDuringLandscapeRotation() throws Throwable {
+        ControlActivity activity = rule.getActivity();
+        java.util.concurrent.atomic.AtomicReference<BluetoothTransport> sessionRef = new java.util.concurrent.atomic.AtomicReference<>();
+        int originalRotation = activity.getWindowManager().getDefaultDisplay().getRotation();
+        int nextOrientation = originalRotation == Surface.ROTATION_90
+                ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        ui(() -> {
+            BluetoothTransport session = settingsSession();
+            sessionRef.set(session);
+            setField("transport", session);
+            setField("controller", new DriveController(session, command -> { }));
+            activity.findViewById(R.id.logButton).performClick();
+            assertNull(field(session, "pending"));
+            activity.setRequestedOrientation(nextOrientation);
+        });
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        while (activity.getWindowManager().getDefaultDisplay().getRotation() == originalRotation
+                && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(25);
+        assertNotEquals(originalRotation, activity.getWindowManager().getDefaultDisplay().getRotation());
+        waitForFocus();
+        ui(() -> {
+            BluetoothTransport session = sessionRef.get();
+            assertFalse(activity.isDestroyed());
+            assertSame(session, field(activity, "bluetooth"));
+            assertTrue(session.isAvailable());
+            assertTrue(activity.findViewById(R.id.journalPanel).isShown());
+            activity.findViewById(R.id.closeLogButton).performClick();
+            assertTrue(activity.findViewById(R.id.drivePanel).isShown());
+            assertTrue(session.isAvailable());
+            assertNull(field(session, "pending"));
+        });
+    }
+
+    private void recordJournalEntry(String message) {
+        try {
+            java.lang.reflect.Method method = ControlActivity.class.getDeclaredMethod("record", Type.class, String.class);
+            method.setAccessible(true);
+            method.invoke(rule.getActivity(), Type.RX, message);
+        } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
+    }
+
+    @Test public void journalFollowsNewestOnlyAtBottomAndCanBeCleared() throws Throwable {
+        ListView list = rule.getActivity().findViewById(R.id.commandLog);
+        ui(() -> {
+            journal().clear();
+            for (int i = 0; i < 100; i++) journal().append(Type.RX, "Entry " + i);
+            rule.getActivity().findViewById(R.id.logButton).performClick();
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        ui(() -> {
+            assertEquals(99, list.getLastVisiblePosition());
+            View row = list.getChildAt(list.getChildCount() - 1);
+            String shownTime = ((TextView) row.findViewById(R.id.journalTime)).getText().toString();
+            assertTrue(shownTime.matches("\\d{2}:\\d{2}:\\d{2}\\.\\d{3}"));
+            recordJournalEntry("Newest");
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        ui(() -> {
+            assertEquals(99, list.getLastVisiblePosition());
+            assertEquals("Newest", ((CommandJournal.Entry) list.getItemAtPosition(99)).message);
+            list.setSelectionFromTop(30, 0);
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        java.util.concurrent.atomic.AtomicLong anchor = new java.util.concurrent.atomic.AtomicLong();
+        ui(() -> {
+            assertTrue(list.getLastVisiblePosition() < 99);
+            anchor.set(list.getItemIdAtPosition(list.getFirstVisiblePosition()));
+            recordJournalEntry("While looking back");
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        ui(() -> {
+            assertEquals(anchor.get(), list.getItemIdAtPosition(list.getFirstVisiblePosition()));
+            assertTrue(list.getLastVisiblePosition() < 99);
+            rule.getActivity().findViewById(R.id.clearJournalButton).performClick();
+            assertTrue(journal().snapshot().isEmpty());
+            assertTrue(rule.getActivity().findViewById(R.id.journalEmpty).isShown());
+            assertTrue(((CommandTransport) field(rule.getActivity(), "transport")).isAvailable());
         });
     }
     @Test public void leavingForSettingsStopsAndDoesNotResumeOnReturn() throws Throwable {
@@ -309,17 +410,20 @@ public class ControlUiTest {
             assertEquals('S', ((com.arduinodrive.control.DriveController) field(rule.getActivity(), "controller")).getActiveCommand());
         });
     }
-    @Test public void reconnectRequiresDefaultAckAndStaleSettingsBecomeUnknown() throws Throwable {
+    @Test public void reconnectAcceptsStoredSettingsAndStaleSettingsBecomeUnknown() throws Throwable {
         ui(() -> {
             settingsSession(); confirmSettings(false, 35);
-            setField("sessionDefaultsPending", true);
             setField("settingsReceivedAt", 0L);
-            confirmSettings(false, 35); // CFG còn đệm thuộc phiên trước.
+            try {
+                java.lang.reflect.Method render = ControlActivity.class.getDeclaredMethod("renderSettings");
+                render.setAccessible(true);
+                render.invoke(rule.getActivity());
+            } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
             assertFalse(rule.getActivity().findViewById(R.id.speedSlider).isEnabled());
             assertEquals(rule.getActivity().getString(R.string.speed_unknown), sensorText(R.id.speedValue));
-            confirmSettings(true, 60);
-            assertTrue(((SwitchMaterial) rule.getActivity().findViewById(R.id.avoidanceSwitch)).isChecked());
-            assertEquals(60f, ((Slider) rule.getActivity().findViewById(R.id.speedSlider)).getValue(), 0);
+            confirmSettings(false, 35);
+            assertFalse(((SwitchMaterial) rule.getActivity().findViewById(R.id.avoidanceSwitch)).isChecked());
+            assertEquals(35f, ((Slider) rule.getActivity().findViewById(R.id.speedSlider)).getValue(), 0);
         });
         SystemClock.sleep(1250);
         ui(() -> {
@@ -518,6 +622,21 @@ public class ControlUiTest {
                     }
                 });
                 SystemClock.sleep(200);
+                ui(() -> {
+                    android.graphics.Rect left = new android.graphics.Rect();
+                    android.graphics.Rect right = new android.graphics.Rect();
+                    android.graphics.Rect sensors = new android.graphics.Rect();
+                    assertTrue(rule.getActivity().findViewById(R.id.leftButton).getGlobalVisibleRect(left));
+                    assertTrue(rule.getActivity().findViewById(R.id.rightButton).getGlobalVisibleRect(right));
+                    assertTrue(rule.getActivity().findViewById(R.id.sensorCard).getGlobalVisibleRect(sensors));
+                    assertTrue(left.right < right.left);
+                    assertEquals(left.top, right.top);
+                    assertEquals(left.height(), right.height());
+                    assertTrue(sensors.bottom <= left.top);
+                    float density = rule.getActivity().getResources().getDisplayMetrics().density;
+                    assertTrue(Math.min(left.width(), right.width()) >= 72 * density);
+                    assertTrue(left.height() >= 48 * density);
+                });
                 android.graphics.Bitmap screenshot = InstrumentationRegistry.getInstrumentation()
                         .getUiAutomation().takeScreenshot();
                 assertNotNull(screenshot);

@@ -24,6 +24,9 @@ public final class BluetoothTransport implements CommandTransport {
     private TelemetryParser.SafetySettings safetySettings;
     private long safetySettingsReceivedAt;
     private long safetySettingsVersion;
+    private TelemetryParser.LightReading light;
+    private long lightReceivedAt;
+    private static final String INITIAL_FRAME = "S";
     private static final String SAFETY_COMMANDS = "DIZE";
     private static final int[] SAFETY_MIN = {TelemetryParser.MIN_STOP_DISTANCE_CM, 40, 0, TelemetryParser.MIN_BRAKE_MS};
     private static final int[] SAFETY_MAX = {TelemetryParser.MAX_STOP_DISTANCE_CM, 200,
@@ -32,8 +35,11 @@ public final class BluetoothTransport implements CommandTransport {
     public interface Listener {
         void onConnectionChanged(boolean connected, String error);
         void onCommandSent(ControlCommand command);
+        default void onConfigurationSent(String frame) { }
         default void onTelemetry(TelemetryParser.Snapshot snapshot, long receivedAt) { }
         default void onSettings(boolean avoidanceEnabled, int speedPercent, long receivedAt) { }
+        default void onSafetySettings(TelemetryParser.SafetySettings settings) { }
+        default void onLight(TelemetryParser.LightReading reading, long receivedAt) { }
     }
     private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -46,6 +52,7 @@ public final class BluetoothTransport implements CommandTransport {
     private ControlCommand pending;
     private long pendingAt;
     private Boolean pendingAvoidance;
+    private Boolean pendingLight;
     private Integer pendingSpeed;
     private final Runnable connectTimeout = () -> fail("connect_timeout", "Connection timed out (12 s)", null);
 
@@ -85,8 +92,7 @@ public final class BluetoothTransport implements CommandTransport {
                 stage = "open_streams_initial_stop";
                 OutputStream output = candidate.getOutputStream();
                 InputStream input = candidate.getInputStream();
-                // Dừng xe và tắt tự lùi trên firmware cũ trước khi bật chống va chạm.
-                output.write("ST:0\nA:1\nV:60\n".getBytes(StandardCharsets.US_ASCII));
+                output.write(INITIAL_FRAME.getBytes(StandardCharsets.US_ASCII));
                 Log.i(TAG, prefix() + "streams_ready initial_stop_written");
                 synchronized (this) {
                     if (closed) return;
@@ -96,7 +102,10 @@ public final class BluetoothTransport implements CommandTransport {
                 main.removeCallbacks(connectTimeout);
                 main.post(() -> {
                     Listener current = currentListener();
-                    if (current != null && isAvailable()) current.onConnectionChanged(true, null);
+                    if (current != null && isAvailable()) {
+                        current.onConnectionChanged(true, null);
+                        current.onCommandSent(ControlCommand.stop());
+                    }
                 });
                 new Thread(() -> writeLoop(output), "hc05-writer").start();
                 TelemetryParser parser = new TelemetryParser(new TelemetryParser.Listener() {
@@ -127,6 +136,20 @@ public final class BluetoothTransport implements CommandTransport {
                                 safetySettingsReceivedAt = receivedAt;
                                 safetySettingsVersion++;
                             }
+                            Listener current = currentListener();
+                            if (current != null) current.onSafetySettings(settings);
+                        });
+                    }
+                    @Override public void onLight(TelemetryParser.LightReading reading) {
+                        long receivedAt = SystemClock.elapsedRealtime();
+                        main.post(() -> {
+                            synchronized (BluetoothTransport.this) {
+                                if (!isAvailable() || SystemClock.elapsedRealtime() - receivedAt >= 1000) return;
+                                light = reading;
+                                lightReceivedAt = receivedAt;
+                            }
+                            Listener current = currentListener();
+                            if (current != null) current.onLight(reading, receivedAt);
                         });
                     }
                 });
@@ -155,6 +178,14 @@ public final class BluetoothTransport implements CommandTransport {
     public synchronized boolean hasFreshSafetySettings() {
         return isAvailable() && safetySettings != null
                 && SystemClock.elapsedRealtime() - safetySettingsReceivedAt < 1000;
+    }
+    public synchronized TelemetryParser.LightReading getFreshLight() {
+        return isAvailable() && SystemClock.elapsedRealtime() - lightReceivedAt < 1000 ? light : null;
+    }
+    public synchronized void setLightEnabled(boolean enabled) {
+        if (!isAvailable()) return;
+        pendingLight = enabled;
+        notifyAll();
     }
     public synchronized void setSafetySetting(int index, int value) {
         if (index < 0 || index >= pendingSafety.length || value < SAFETY_MIN[index] || value > SAFETY_MAX[index])
@@ -197,7 +228,7 @@ public final class BluetoothTransport implements CommandTransport {
                 String frame;
                 synchronized (this) {
                     while (!closed && pending == null && pendingAvoidance == null && pendingSpeed == null
-                            && !hasPendingSafety()) wait();
+                            && pendingLight == null && !hasPendingSafety()) wait();
                     if (closed) return;
                     command = pending;
                     if (command != null) {
@@ -210,6 +241,9 @@ public final class BluetoothTransport implements CommandTransport {
                     } else if (pendingSpeed != null) {
                         frame = "V:" + pendingSpeed + "\n";
                         pendingSpeed = null;
+                    } else if (pendingLight != null) {
+                        frame = pendingLight ? "H:1\n" : "H:0\n";
+                        pendingLight = null;
                     } else {
                         int index = 0;
                         while (pendingSafety[index] == null) index++;
@@ -221,9 +255,11 @@ public final class BluetoothTransport implements CommandTransport {
                 main.postDelayed(timeout, 400);
                 try { output.write(frame.getBytes(StandardCharsets.US_ASCII)); }
                 finally { main.removeCallbacks(timeout); }
-                if (command != null) main.post(() -> {
+                main.post(() -> {
                     Listener current = currentListener();
-                    if (current != null && isAvailable()) current.onCommandSent(command);
+                    if (current == null || !isAvailable()) return;
+                    if (command != null) current.onCommandSent(command);
+                    else current.onConfigurationSent(frame);
                 });
             }
         } catch (IOException | SecurityException error) { fail("socket_write", error.getMessage(), error); }
@@ -247,6 +283,8 @@ public final class BluetoothTransport implements CommandTransport {
             pending = null;
             pendingAvoidance = null;
             pendingSpeed = null;
+            pendingLight = null;
+            light = null;
             java.util.Arrays.fill(pendingSafety, null);
             safetySettings = null;
             notifyAll();
@@ -270,6 +308,8 @@ public final class BluetoothTransport implements CommandTransport {
             pending = null;
             pendingAvoidance = null;
             pendingSpeed = null;
+            pendingLight = null;
+            light = null;
             java.util.Arrays.fill(pendingSafety, null);
             safetySettings = null;
             notifyAll();

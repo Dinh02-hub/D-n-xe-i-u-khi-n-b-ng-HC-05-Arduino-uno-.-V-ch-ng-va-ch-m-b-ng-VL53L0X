@@ -26,6 +26,10 @@ public final class SettingsActivity extends BaseActivity {
     private final Runnable[] sendChanges = new Runnable[safetySliders.length];
     private BluetoothTransport session;
     private boolean timedOut;
+    private SwitchMaterial lightSwitch;
+    private boolean renderingLight;
+    private Boolean requestedLight;
+    private long lightRequestedAt;
     private final Runnable refresh = new Runnable() {
         @Override public void run() { renderSafety(); handler.postDelayed(this, 200); }
     };
@@ -42,6 +46,17 @@ public final class SettingsActivity extends BaseActivity {
             if (!checked) return;
             String next = id == R.id.themeLight ? "light" : id == R.id.themeDark ? "dark" : "system";
             if (!next.equals(settings.getTheme())) { settings.setTheme(next); recreate(); }
+        });
+        lightSwitch = findViewById(R.id.lightSwitch);
+        lightSwitch.setOnCheckedChangeListener((button, enabled) -> {
+            if (renderingLight) return;
+            if (session != null && session.getFreshLight() != null && requestedLight == null) {
+                requestedLight = enabled;
+                lightRequestedAt = SystemClock.elapsedRealtime();
+                timedOut = false;
+                session.setLightEnabled(enabled);
+            }
+            renderSafety();
         });
         setupSafety();
         SwitchMaterial simulation = findViewById(R.id.defaultSimulationSwitch);
@@ -132,6 +147,7 @@ public final class SettingsActivity extends BaseActivity {
         BluetoothTransport current = BluetoothTransport.getActiveSession();
         if (session != current) {
             session = current;
+            requestedLight = null;
             java.util.Arrays.fill(requested, null);
             java.util.Arrays.fill(queued, false);
             for (Runnable change : sendChanges) if (change != null) handler.removeCallbacks(change);
@@ -139,7 +155,19 @@ public final class SettingsActivity extends BaseActivity {
         }
         boolean fresh = session != null && session.hasFreshSafetySettings();
         TelemetryParser.SafetySettings confirmed = fresh ? session.getSafetySettings() : null;
-        boolean pending = false;
+        TelemetryParser.LightReading light = session == null ? null : session.getFreshLight();
+        if (requestedLight != null) {
+            if (light != null && requestedLight == light.enabled) requestedLight = null;
+            else if (SystemClock.elapsedRealtime() - lightRequestedAt >= 2000) {
+                requestedLight = null;
+                timedOut = true;
+            }
+        }
+        renderingLight = true;
+        lightSwitch.setChecked(light != null && light.enabled);
+        lightSwitch.setEnabled(light != null && requestedLight == null);
+        renderingLight = false;
+        boolean pending = requestedLight != null;
         for (int i = 0; i < requested.length; i++) {
             if (requested[i] != null) {
                 if (supportsSetting(i, confirmed) && session.getSafetySettingsVersion() > requestedVersion[i]
@@ -172,7 +200,8 @@ public final class SettingsActivity extends BaseActivity {
                 ? R.string.safety_connect : confirmed == null ? R.string.safety_waiting
                 : timedOut ? R.string.settings_unconfirmed
                 : pending ? R.string.settings_sending : !confirmed.supportsExtendedSettings()
-                ? R.string.safety_legacy : R.string.settings_confirmed);
+                ? R.string.safety_legacy : light == null ? R.string.settings_confirmed
+                : ControlActivity.storageLabel(light.saveStatus));
     }
 
     @Override protected void onResume() {

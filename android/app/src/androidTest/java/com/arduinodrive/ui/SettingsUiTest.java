@@ -14,6 +14,7 @@ import com.arduinodrive.settings.AppSettings;
 import com.arduinodrive.transport.BluetoothTransport;
 import com.arduinodrive.transport.TelemetryParser;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 import java.lang.ref.WeakReference;
 import org.junit.Before;
 import org.junit.After;
@@ -176,6 +177,40 @@ public class SettingsUiTest {
             ack(40, 60); session.close(); render();
             assertFalse(rule.getActivity().findViewById(R.id.intervalSlider).isEnabled());
             assertEquals(rule.getActivity().getString(R.string.safety_connect), text(R.id.safetySettingsStatus));
+        });
+    }
+    @Test public void lightSwitchWaitsForArduinoAndShowsSaveProgress() throws Throwable {
+        ui(() -> {
+            SwitchMaterial lightSwitch = rule.getActivity().findViewById(R.id.lightSwitch);
+            assertFalse(lightSwitch.isEnabled());
+            TelemetryParser parser = new TelemetryParser(new TelemetryParser.Listener() {
+                @Override public void onTelemetry(TelemetryParser.Snapshot snapshot) { }
+                @Override public void onLight(TelemetryParser.LightReading reading) {
+                    set(session, "light", reading);
+                    set(session, "lightReceivedAt", SystemClock.elapsedRealtime());
+                    render();
+                }
+            });
+            byte[] on = "LIGHT:1,75,S\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] off = "LIGHT:0,-1,P\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            byte[] saved = "LIGHT:0,-1,S\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            ack(40, 60);
+            parser.accept(on, on.length);
+            assertTrue(lightSwitch.isEnabled());
+            assertTrue(lightSwitch.isChecked());
+            lightSwitch.performClick();
+            assertFalse(lightSwitch.isEnabled());
+            assertTrue(lightSwitch.isChecked());
+            assertEquals(rule.getActivity().getString(R.string.settings_sending), text(R.id.safetySettingsStatus));
+            parser.accept(off, off.length);
+            assertTrue(lightSwitch.isEnabled());
+            assertFalse(lightSwitch.isChecked());
+            assertEquals(rule.getActivity().getString(R.string.settings_save_pending), text(R.id.safetySettingsStatus));
+            parser.accept(saved, saved.length);
+            assertEquals(rule.getActivity().getString(R.string.settings_saved), text(R.id.safetySettingsStatus));
+            session.close();
+            render();
+            assertFalse(lightSwitch.isEnabled());
         });
     }
     @Test public void unacknowledgedRequestTimesOutInsteadOfShowingSuccess() throws Throwable {

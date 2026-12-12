@@ -53,6 +53,42 @@ public class BluetoothTransportTest {
     }
     @Test public void writerCoalescesSettingsAndSendsStopBeforeConfiguration() throws Exception { verifyWriter(false); }
     @Test public void stopDuringConfigurationNeverInterleavesOrGetsOverwrittenByForward() throws Exception { verifyWriter(true); }
+    @Test public void configurationJournalCallbackReportsWrittenFramesOnly() throws Exception {
+        java.util.concurrent.CountDownLatch reported = new java.util.concurrent.CountDownLatch(3);
+        java.util.List<String> frames = new java.util.ArrayList<>();
+        BluetoothTransport transport = new BluetoothTransport(new BluetoothTransport.Listener() {
+            @Override public void onConnectionChanged(boolean connected, String error) { }
+            @Override public void onCommandSent(ControlCommand command) { }
+            @Override public void onConfigurationSent(String frame) {
+                frames.add(frame);
+                reported.countDown();
+            }
+        });
+        connected(transport);
+        transport.setSpeed(80);
+        transport.setSpeed(90);
+        transport.setLightEnabled(true);
+        transport.setLightEnabled(false);
+        transport.setSafetySetting(2, 40);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        java.lang.reflect.Method method = BluetoothTransport.class.getDeclaredMethod("writeLoop", java.io.OutputStream.class);
+        method.setAccessible(true);
+        java.util.concurrent.atomic.AtomicReference<Throwable> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        Thread writer = new Thread(() -> {
+            try { method.invoke(transport, bytes); }
+            catch (ReflectiveOperationException error) { failure.set(error); }
+        });
+        try {
+            writer.start();
+            assertTrue(reported.await(3, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(java.util.Arrays.asList("V:90\n", "H:0\n", "Z:40\n"), frames);
+            assertEquals("V:90\nH:0\nZ:40\n", bytes.toString("US-ASCII"));
+        } finally {
+            transport.close();
+            writer.join(1000);
+        }
+        assertNull(failure.get());
+    }
     @Test public void destroyedSessionRejectsLateConnectAndDoesNotReportDelivery() {
         AtomicInteger callbacks = new AtomicInteger();
         BluetoothTransport transport = new BluetoothTransport(new BluetoothTransport.Listener() {
@@ -121,6 +157,7 @@ public class BluetoothTransportTest {
                 if (!connected && error.contains("socket_write")) disconnected.incrementAndGet();
             }
             @Override public void onCommandSent(ControlCommand command) { fail("Failed write reported as sent"); }
+            @Override public void onConfigurationSent(String frame) { fail("Failed configuration reported as sent"); }
         });
         connected(transport);
         for (int i = 0; i < 2; i++) transport.setSafetySetting(i, i == 1 ? 40 : 10);

@@ -7,6 +7,37 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class TelemetryParserTest {
+    @Test public void lightHandlesFragmentationBoundariesAndMissingSamples() {
+        List<TelemetryParser.LightReading> readings = new ArrayList<>();
+        TelemetryParser decoder = new TelemetryParser(new TelemetryParser.Listener() {
+            @Override public void onTelemetry(TelemetryParser.Snapshot snapshot) { }
+            @Override public void onLight(TelemetryParser.LightReading reading) { readings.add(reading); }
+        });
+        byte[] partial = "LIG".getBytes(StandardCharsets.US_ASCII);
+        decoder.accept(partial, partial.length);
+        assertTrue(readings.isEmpty());
+        byte[] rest = ("HT:1,0,D\r\nLIGHT:1,24,D\nLIGHT:1,25,D\nLIGHT:1,59,D\n"
+                + "LIGHT:1,60,D\nLIGHT:1,80,D\nLIGHT:1,81,D\nLIGHT:1,100,D\n"
+                + "LIGHT:0,-1,P\nLIGHT:1,-1,P\nLIGHT:1,65,S\n"
+                + "LIGHT:0,50,S\nLIGHT:1,101,S\nLIGHT:1,-2,S\nLIGHT:2,60,S\n"
+                + "LIGHT:1,60,X\nLIGHT:1,60,S,extra\n").getBytes(StandardCharsets.US_ASCII);
+        decoder.accept(rest, rest.length);
+        assertEquals(11, readings.size());
+        int[] boundaries = {0, 24, 25, 59, 60, 80, 81, 100};
+        TelemetryParser.LightLevel[] levels = {TelemetryParser.LightLevel.DARK, TelemetryParser.LightLevel.NORMAL,
+                TelemetryParser.LightLevel.GOOD, TelemetryParser.LightLevel.STRONG};
+        for (int i = 0; i < boundaries.length; i++) {
+            assertEquals(boundaries[i], readings.get(i).percent);
+            assertEquals(levels[i / 2], readings.get(i).level());
+        }
+        assertFalse(readings.get(8).enabled);
+        assertNull(readings.get(8).level());
+        assertEquals(TelemetryParser.SaveStatus.P, readings.get(8).saveStatus);
+        assertTrue(readings.get(9).enabled);
+        assertNull(readings.get(9).level());
+        assertEquals(65, readings.get(10).percent);
+        assertEquals(TelemetryParser.SaveStatus.S, readings.get(10).saveStatus);
+    }
     @Test public void settingsAckIsAtomicAndIndependentOfSensorFrame() {
         List<String> settings = new ArrayList<>();
         List<TelemetryParser.Snapshot> sensors = new ArrayList<>();

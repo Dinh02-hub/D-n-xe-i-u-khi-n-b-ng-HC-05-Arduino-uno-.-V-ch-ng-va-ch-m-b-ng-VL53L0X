@@ -1,0 +1,37 @@
+@startuml
+title Sơ đồ khối phần cứng Arduino Drive
+
+top to bottom direction
+skinparam backgroundColor white
+skinparam monochrome true
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam defaultFontColor black
+skinparam ArrowColor black
+skinparam rectangle {
+  BackgroundColor white
+  BorderColor black
+  RoundCorner 0
+}
+
+rectangle "Điện thoại Android" as Phone
+rectangle "Bluetooth HC-05" as Bluetooth
+rectangle "Arduino Uno R3" as Uno
+rectangle "VL53L0X" as Sensor
+rectangle "L298N" as Driver
+rectangle "Động cơ DC trái" as LeftMotor
+rectangle "Động cơ DC phải" as RightMotor
+rectangle "Nguồn cấp" as Supply
+
+Phone -down-> Bluetooth : Bluetooth Classic SPP\nLệnh điều khiển
+Bluetooth <-down-> Uno : UART (SoftwareSerial)\n38 400 baud
+Sensor -left-> Uno : I²C\nDữ liệu khoảng cách
+Uno -down-> Driver : PWM + GPIO\nMức PWM và chiều quay
+Driver -down-> LeftMotor : OUT1 / OUT2
+Driver -down-> RightMotor : OUT3 / OUT4
+LeftMotor -[hidden]right- RightMotor
+Supply -right-> Driver : Nguồn động cơ
+
+caption GND chung và đường cấp nguồn đã ghi trong README được vẽ ở sơ đồ nguồn.\nCách cấp nguồn cho Uno, HC-05 và VL53L0X: chưa xác định.
+@enduml

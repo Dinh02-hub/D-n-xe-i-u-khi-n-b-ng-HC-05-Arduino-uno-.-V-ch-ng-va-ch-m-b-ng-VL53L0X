@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="150mm" height="69.375mm" viewBox="0 0 640 296" xml:lang="vi" role="img" aria-labelledby="title" font-family="Arial, sans-serif" font-size="22" fill="#000">
+  <title id="title">L298N và hai động cơ DC</title>
+  <rect width="640" height="296" fill="#fff"/>
+  <g>
+    <text x="122" y="39" text-anchor="middle" font-size="25" font-weight="700">L298N</text>
+    <text x="518" y="39" text-anchor="middle" font-size="25" font-weight="700">Động cơ DC trái</text>
+    <text x="226" y="80" text-anchor="end">OUT1</text>
+    <path d="M240 73 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="80">Dây 1</text>
+    <text x="226" y="123" text-anchor="end">OUT2</text>
+    <path d="M240 116 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="123">Dây 2</text>
+  </g>
+  <g>
+    <text x="122" y="187" text-anchor="middle" font-size="25" font-weight="700">L298N</text>
+    <text x="518" y="187" text-anchor="middle" font-size="25" font-weight="700">Động cơ DC phải</text>
+    <text x="226" y="228" text-anchor="end">OUT3</text>
+    <path d="M240 221 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="228">Dây 1</text>
+    <text x="226" y="271" text-anchor="end">OUT4</text>
+    <path d="M240 264 H400" stroke="#000" stroke-width="2" fill="none"/>
+    <text x="414" y="271">Dây 2</text>
+  </g>
+</svg>
