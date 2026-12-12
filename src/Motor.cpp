@@ -175,7 +175,6 @@ namespace Motor
 
     void command(char direction)
     {
-        bool wasBraking = braking();
         if (active() && commandAge() >= COMMAND_TIMEOUT_MS)
         {
             cancelMotion();
@@ -185,9 +184,16 @@ namespace Motor
         if (direction == 'S')
         {
             needReleaseForward = false;
-            cancelMotion();
+            if (motorLeft || motorRight)
+            {
+                brake();
+            }
+            else
+            {
+                cancelMotion();
+            }
         }
-        else if (!wasBraking)
+        else if (!braking())
         {
             applyCommand(direction);
         }
